@@ -1,10 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { initialSchedule as init, review } from '../src/lib/scheduler'
-import { buildSet, summarize } from '../src/lib/practice'
-import { searchProblems } from '../src/lib/search'
-import { createAutosaver } from '../src/lib/autosave'
-import { fitWithin } from '../src/lib/image'
+import { initialSchedule as init, review } from './scheduler'
+import { buildSet, summarize } from './practice'
+import { searchProblems } from './search'
+import { createAutosaver } from './autosave'
+import { fitWithin } from './image'
 
 test('initial mapping', () => {
   assert.deepEqual([init('correct','2026-12-27').streak, init('correct','2026-12-27').nextReviewDate], [1,'2026-12-28'])

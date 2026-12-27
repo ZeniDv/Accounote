@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { BookOpen, ChartColumn, House, Plus, RotateCcw, Settings } from 'lucide-react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
-import { db } from './db/db'
-import { localDate } from './lib/dates'
-import { useLive } from './lib/useLive'
+import { db } from './db'
+import { localDate } from './dates'
+import { useLive } from './useLive'
 
 const nav = [['home','Home',House],['library','Library',BookOpen],['review','Review',RotateCcw],['progress','Progress',ChartColumn]] as const
 const read = () => location.hash.slice(1) || 'home'

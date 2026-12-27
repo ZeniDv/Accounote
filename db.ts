@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type * as T from '../types'
+import type * as T from './types'
 import { defaultErrorCategories, defaultSubjects } from './seed'
 
 export const db = new Dexie('cpa-logbook') as Dexie & {

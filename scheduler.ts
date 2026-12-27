@@ -1,4 +1,4 @@
-import type { AttemptStatus, Problem, Rating } from '../types'
+import type { AttemptStatus, Problem, Rating } from './types'
 import { addDays } from './dates'
 
 export const INTERVALS = [1, 3, 7, 14, 30]

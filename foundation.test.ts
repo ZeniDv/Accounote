@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { addDays, localDate } from '../src/lib/dates'
-import { defaultErrorCategories, defaultSubjects } from '../src/db/seed'
+import { addDays, localDate } from './dates'
+import { defaultErrorCategories, defaultSubjects } from './seed'
 
 test('local date uses the calendar day', () => assert.equal(localDate(new Date(2026, 11, 31, 23, 59)), '2026-12-31'))
 test('adding days crosses year and leap day', () => {

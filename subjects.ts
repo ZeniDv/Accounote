@@ -1,5 +1,5 @@
-import { db } from '../db/db'
-import { newId } from '../lib/id'
+import { db } from './db'
+import { newId } from './id'
 const stamp = () => new Date().toISOString()
 const need = (v: string) => { const t = v.trim(); if (!t) throw new Error('Enter a name.'); return t }
 

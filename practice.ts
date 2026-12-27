@@ -1,19 +1,20 @@
-import { db } from '../db/db'
-import { newId } from '../lib/id'
-import type { Rating } from '../types'
-import { recordReview } from './problems'
-
-export async function startSession(problemIds: string[]) {
-  const at = new Date().toISOString(), id = newId()
-  await db.practiceSessions.add({ id, problemIds, createdAt: at, updatedAt: at })
-  return id
+import type { PracticeAttempt, Problem } from './types'
+export type Kind = 'random'|'incorrect'|'due'|'difficult'|'mastered'
+export interface SetOptions { kind: Kind; subjectIds?: string[]; topicIds?: string[]; count: number; today: string }
+export function buildSet(list: Problem[], o: SetOptions, random = Math.random): Problem[] {
+  const test: Record<Kind,(p: Problem) => boolean> = {
+    random: () => true, incorrect: p => p.attemptStatus === 'incorrect', due: p => p.nextReviewDate <= o.today,
+    difficult: p => p.difficulty === 'Hard', mastered: p => p.masteryStatus === 'Mastered' }
+  const pool = list.filter(p => test[o.kind](p) && (!o.subjectIds?.length || o.subjectIds.includes(p.subjectId))
+    && (!o.topicIds?.length || o.topicIds.includes(p.topicId)))
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]] }
+  return pool.slice(0, o.count)
 }
-/** Omit rating to skip. A skip never touches the schedule. */
-export function recordAttempt(sessionId: string, problemId: string, answer: string, rating?: Rating) {
-  return db.transaction('rw', db.practiceAttempts, db.problems, db.reviewRecords, async () => {
-    if (await db.practiceAttempts.where('sessionId').equals(sessionId).filter(a => a.problemId === problemId).count()) return
-    await db.practiceAttempts.add({ id: newId(), sessionId, problemId, answer, rating, skipped: !rating, createdAt: new Date().toISOString() })
-    if (rating) await recordReview(problemId, rating)
-  })
+export function summarize(total: number, attempts: PracticeAttempt[]) {
+  const done = attempts.filter(a => !a.skipped && a.rating)
+  const independent = done.filter(a => a.rating === 'independent').length
+  const assisted = done.filter(a => a.rating === 'assisted').length
+  return { total, attempted: done.length, skipped: attempts.filter(a => a.skipped).length, independent, assisted,
+    incorrect: done.length - independent - assisted,
+    accuracy: done.length ? (independent + assisted) / done.length : null }
 }
-export const finishSession = (id: string) => db.practiceSessions.update(id, { finishedAt: new Date().toISOString() })

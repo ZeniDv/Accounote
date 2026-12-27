@@ -1,9 +1,9 @@
-import { db } from '../db/db'
-import { localDate } from '../lib/dates'
-import { newId } from '../lib/id'
-import { compressImage } from '../lib/image'
-import { initialSchedule, review, type Schedule } from '../lib/scheduler'
-import type { AttemptStatus, Problem, Rating } from '../types'
+import { db } from './db'
+import { localDate } from './dates'
+import { newId } from './id'
+import { compressImage } from './image'
+import { initialSchedule, review, type Schedule } from './scheduler'
+import type { AttemptStatus, Problem, Rating } from './types'
 import { removeProblems } from './subjects'
 
 type Content = Omit<Problem, keyof Schedule | 'id'|'createdAt'|'updatedAt'|'subjectId'>

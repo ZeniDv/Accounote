@@ -1,4 +1,4 @@
-import type { Problem } from '../types'
+import type { Problem } from './types'
 export interface Filters {
   text?: string; subjectId?: string; topicId?: string; attemptStatus?: Problem['attemptStatus']; masteryStatus?: Problem['masteryStatus']
   errorCategoryId?: string; difficulty?: Problem['difficulty']; favorite?: boolean; addedSince?: string; dueBy?: string

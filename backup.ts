@@ -12,6 +12,7 @@ export function dropDanglingLinks(data: Data) {
   let removed = 0
   const keep = (list: string[], ids: Set<string>) => list.filter(x => ids.has(x) || !++removed)
   for (const p of data.problems) {
+    if (p.relatedIds) p.relatedIds = keep(p.relatedIds, problems)
     p.tagIds = keep(p.tagIds, tags); p.conceptIds = keep(p.conceptIds, concepts)
     if (p.errorCategoryId && !errors.has(p.errorCategoryId)) { delete p.errorCategoryId; removed++ }
   }

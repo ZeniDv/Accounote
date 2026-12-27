@@ -14,7 +14,7 @@ export function searchProblems(list: Problem[], f: Filters, sort: Sort, names: M
     if (keys.some(k => f[k] !== undefined && p[k] !== f[k])) return false
     if (f.addedSince && p.createdAt < f.addedSince) return false
     if (f.dueBy && p.nextReviewDate > f.dueBy) return false
-    const hay = [p.title, p.question, p.myAnswer, p.myExplanation, p.correctAnswer, p.correctExplanation,
+    const hay = [p.title, p.question, p.myAnswer, p.myExplanation, p.correctAnswer, p.correctExplanation, p.examTrap ?? '',
       ...[p.topicId, ...p.conceptIds, ...p.tagIds].map(id => names.get(id) ?? '')].join('\n').toLowerCase()
     return words.every(w => hay.includes(w))
   })

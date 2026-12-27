@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { ChevronRight, Pencil } from 'lucide-react'
 import { db } from './db'
 import { localDate } from './dates'
+import { downloadCsv } from './csv'
+import { problemRows } from './exportCsv'
 import { matches, searchProblems, type Filters, type Sort } from './search'
 import { addSubject, addTopic, deleteTopic, editSubject, editTopic } from './subjects'
 import type { Subject } from './types'
@@ -43,6 +45,10 @@ export function Library() {
       {data.gaps.some(g => g.status !== 'Resolved') && <span className="rounded-full bg-rose-500 px-2 text-xs text-white">{data.gaps.filter(g => g.status !== 'Resolved').length} active gaps</span>}<ChevronRight /></a>
     {(f.text ?? '').trim() && data.concepts.filter(c => matches(c.name + ' ' + (data.topics.find(t => t.id === c.topicId)?.name ?? ''), f.text!)).map(c =>
       <a key={c.id} className={card + ' block'} href={`#concept/${c.id}`}>Concept: {c.name}</a>)}
+    <div className="flex flex-wrap gap-2">
+      <button className={alt} onClick={() => downloadCsv(`accounote-problems-${localDate()}.csv`, problemRows(active ? searchProblems(data.problems, f, sort, names) : data.problems,
+        new Map([...data.subjects.map(s => [s.id, s.code] as [string, string]), ...[...data.topics, ...data.errors].map(x => [x.id, x.name] as [string, string])])))}>Export {active ? 'results' : 'all problems'} as CSV</button>
+      <a className={alt} href="#print/select">Print selected problems</a></div>
     {active ? <Problems items={searchProblems(data.problems, f, sort, names)} empty="Nothing matches. Clear a filter." /> : <>
       <div className="space-y-3">{data.subjects.map(s => {
         const mine = data.problems.filter(p => p.subjectId === s.id)
@@ -64,7 +70,7 @@ export function SubjectPage({ id }: { id: string }) {
   if (!data) return null
   return <div className="space-y-4">
     <h2 className="font-bold">{data.subject?.name}</h2>
-    <a className={alt + ' inline-block'} href={`#concepts/${id}`}>Concepts and gaps</a>
+    <a className={alt + ' inline-block'} href={`#concepts/${id}`}>Concepts and gaps</a>{' '}<a className={alt + ' inline-block'} href={`#print/s-${id}`}>Print progress report</a>
     {!data.topics.length && <p className="text-muted">Add a topic to start logging problems here.</p>}
     <ul className="space-y-2">{data.topics.map(t => <li key={t.id}><a className={box + ' block'} href={`#topic/${t.id}`}>{t.name}
       <span className="block text-sm text-muted">{data.problems.filter(p => p.topicId === t.id).length} problems</span></a></li>)}</ul>
@@ -81,7 +87,7 @@ export function TopicPage({ id }: { id: string }) {
   const leave = () => { toast('Topic deleted.'); location.hash = `subject/${t.subjectId}` }
   return <div className="space-y-4">
     <h2 className="font-bold">{t.name}</h2><p className="text-muted">{t.description}</p>
-    <div className="flex gap-2"><a className={btn} href={`#log/${id}`}>Add problem here</a><a className={alt} href={`#concepts/${id}`}>Concepts</a>
+    <div className="flex gap-2"><a className={btn} href={`#log/${id}`}>Add problem here</a><a className={alt} href={`#concepts/${id}`}>Concepts</a><a className={alt} href={`#print/t-${id}`}>Study sheet</a>
       <button className={alt} onClick={() => setCompact(!compact)}>{compact ? 'Detailed view' : 'Compact view'}</button></div>
     {compact ? <Problems items={data.problems} /> : data.problems.map(p => <a key={p.id} href={`#problem/${p.id}`} className={box + ' block whitespace-pre-wrap'}>{p.question}</a>)}
     <details><summary>Manage topic</summary><div className="space-y-2 pt-2">

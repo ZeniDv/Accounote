@@ -49,4 +49,5 @@ export async function removeProblems(ids: string[]) {
   await db.learningGaps.where('problemId').anyOf(ids).modify(g => { delete g.problemId })
   await db.practiceSessions.toCollection().modify(s => { s.problemIds = s.problemIds.filter(p => !ids.includes(p)) })
   await db.problems.bulkDelete(ids)
+  await db.problems.toCollection().modify(p => { if (p.relatedIds) p.relatedIds = p.relatedIds.filter(x => !ids.includes(x)) })
 }

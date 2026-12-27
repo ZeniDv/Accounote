@@ -32,14 +32,15 @@ export function updateProblem(id: string, patch: Partial<Content>, firstAttempt?
 }
 export const deleteProblem = (id: string) => db.transaction('rw', db.tables, () => removeProblems([id]))
 
-export function recordReview(problemId: string, rating: Rating) {
+export interface Feel { difficultyBefore?: string; difficultyAfter?: string }
+export function recordReview(problemId: string, rating: Rating, feel: Feel = {}) {
   return db.transaction('rw', db.problems, db.reviewRecords, async () => {
     const p = await db.problems.get(problemId)
     if (!p) throw new Error('Problem not found.')
     const today = localDate(), at = new Date().toISOString()
     const { next, counted } = review(p, rating, today)
     await db.problems.update(problemId, { ...next, updatedAt: at })
-    await db.reviewRecords.add({ id: newId(), problemId, rating, reviewedAt: at, localDate: today, countedTowardMastery: counted, nextReviewDate: next.nextReviewDate })
+    await db.reviewRecords.add({ ...feel, id: newId(), problemId, rating, reviewedAt: at, localDate: today, countedTowardMastery: counted, nextReviewDate: next.nextReviewDate })
   })
 }
 export async function addAttachment(problemId: string, file: Blob) {
@@ -57,3 +58,12 @@ export async function storageNearlyFull() {
   const e = await navigator.storage?.estimate?.()
   return !!e?.quota && (e.usage ?? 0) / e.quota > 0.8
 }
+/** Related problems point at each other. */
+export const setRelated = (a: string, b: string, linked: boolean) => db.transaction('rw', db.problems, async () => {
+  for (const [from, to] of [[a, b], [b, a]]) {
+    const p = await db.problems.get(from)
+    if (!p || from === to) continue
+    const rest = (p.relatedIds ?? []).filter(x => x !== to)
+    await db.problems.update(from, { relatedIds: linked ? [...rest, to] : rest })
+  }
+})

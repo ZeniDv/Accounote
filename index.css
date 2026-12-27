@@ -5,3 +5,11 @@ body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-seri
 /* accountant's double rule under page totals and titles */
 .ruled{border-bottom:4px double var(--line);padding-bottom:.5rem}
 .font-mono,textarea.font-mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+@media print {
+  :root, :root.light { --bg:#fff; --card:#fff; --line:#999; --ink:#000; --muted:#333; color-scheme: light }
+  nav, header, .fixed, .no-print { display: none !important }
+  main { max-width: none !important; padding: 0 !important }
+  .overflow-x-auto { overflow: visible }
+  img { max-width: 100%; break-inside: avoid }
+  tr { break-inside: avoid }
+}

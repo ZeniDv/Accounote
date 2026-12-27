@@ -12,7 +12,7 @@ export interface Problem extends Base {
   errorCategoryId?: string; difficulty?: 'Easy' | 'Medium' | 'Hard'; confidence?: 'Low' | 'Medium' | 'High'
   source: string; takeaway: string; tagIds: string[]; conceptIds: string[]; favorite: boolean
   attemptStatus: AttemptStatus; masteryStatus: MasteryStatus
-  streak: number; intervalIndex: number; nextReviewDate: string; lastReviewDate?: string; lastMissDate?: string; masteredAt?: string // YYYY-MM-DD, local
+  streak: number; intervalIndex: number; nextReviewDate: string; lastReviewDate?: string; examTrap?: string; relatedIds?: string[]; lastMissDate?: string; masteredAt?: string // YYYY-MM-DD, local
   totalAttempts: number; independentSuccesses: number; assistedSuccesses: number; incorrectAttempts: number
 }
 export interface Attachment extends Base { problemId: string; blob: Blob; mimeType: string; size: number; width: number; height: number }
@@ -22,7 +22,7 @@ export interface LearningGap extends Base {
   subjectId: string; topicId: string; concept: string; unclear: string; missingPiece: string; studyNext: string
   problemId?: string; conceptId?: string; status: GapStatus
 }
-export interface ReviewRecord { id: string; problemId: string; rating: Rating; reviewedAt: string; localDate: string; countedTowardMastery: boolean; nextReviewDate: string }
+export interface ReviewRecord { id: string; problemId: string; rating: Rating; reviewedAt: string; localDate: string; countedTowardMastery: boolean; difficultyBefore?: string; difficultyAfter?: string; nextReviewDate: string }
 export interface PracticeSession extends Base { problemIds: string[]; finishedAt?: string }
 export interface PracticeAttempt { id: string; sessionId: string; problemId: string; answer: string; rating?: Rating; skipped: boolean; createdAt: string }
 export interface Tag { id: string; name: string }

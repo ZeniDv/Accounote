@@ -11,6 +11,8 @@ import { Library, SubjectPage, TopicPage } from './library'
 import { ProblemForm, ProblemPage } from './problem'
 import { ConceptPage, Concepts, GapPage } from './study'
 import { Practice, Review } from './review'
+import { AmortizePage } from './amortize'
+import { PrintPage } from './print'
 import { Progress } from './progress'
 import { SettingsPage } from './settings'
 
@@ -34,7 +36,7 @@ export default function App() {
   }, [today])
   const failed = useLive(() => db.subjects.count()).error
   const [route, arg] = page.split('/')
-  const tab = ['subject','topic','problem','edit','concepts','concept','gap'].includes(route) ? 'library' : route === 'practice' ? 'review' : route
+  const tab = ['subject','topic','problem','edit','concepts','concept','gap','amortize','print'].includes(route) ? 'library' : route === 'practice' ? 'review' : route
   const due = useLive(() => db.problems.where('nextReviewDate').belowOrEqual(today).count(), [today]).data ?? 0
   const theme = useLive(async () => (await db.settings.get('theme'))?.value ?? 'dark').data
   useEffect(() => { if (theme) document.documentElement.classList.toggle('light', theme === 'light') }, [theme])
@@ -46,7 +48,7 @@ export default function App() {
       {id === 'review' && due > 0 && <span className="absolute top-0 right-4 md:right-2 rounded-full bg-rose-600 text-white text-xs px-1.5">{due}</span>}
     </a>
   )
-  const title = ({ log: 'Log New Problem', edit: 'Edit Problem', problem: 'Problem', subject: 'Subject', topic: 'Topic', settings: 'Settings', concepts: 'Concept Library', concept: 'Concept', gap: 'Learning gap', practice: 'Practice' } as Record<string, string>)[route] ?? nav.find(n => n[0] === route)?.[1] ?? 'Home'
+  const title = ({ log: 'Log New Problem', edit: 'Edit Problem', problem: 'Problem', subject: 'Subject', topic: 'Topic', settings: 'Settings', concepts: 'Concept Library', concept: 'Concept', gap: 'Learning gap', practice: 'Practice', amortize: 'Amortization Tool', print: 'Print' } as Record<string, string>)[route] ?? nav.find(n => n[0] === route)?.[1] ?? 'Home'
 
   return (
     <div className="min-h-dvh md:flex">
@@ -73,10 +75,12 @@ export default function App() {
         {route === 'concepts' && <Concepts key={arg} scope={arg} />}
         {route === 'concept' && <ConceptPage key={arg} id={arg} />}
         {route === 'gap' && <GapPage key={arg} id={arg} />}
+        {route === 'amortize' && <AmortizePage key={arg} problemId={arg} />}
+        {route === 'print' && <PrintPage key={arg} scope={arg} />}
         {route === 'progress' && <Progress today={today} />}
         {route === 'settings' && <SettingsPage theme={theme ?? 'dark'} />}
       </main>
-      {route !== 'log' && route !== 'edit' && <a href="#log" className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-6 flex gap-2 rounded-full bg-indigo-600 px-5 py-3 font-semibold text-white shadow-lg"><Plus />Log Problem</a>}
+      {route !== 'log' && route !== 'edit' && route !== 'print' && <a href="#log" className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-6 flex gap-2 rounded-full bg-indigo-600 px-5 py-3 font-semibold text-white shadow-lg"><Plus />Log Problem</a>}
       <nav className="md:hidden fixed inset-x-0 bottom-0 flex border-t border-line bg-card pb-[env(safe-area-inset-bottom)]">{nav.map(link)}</nav>
       <Toaster />
       {needRefresh && <div role="status" className="fixed inset-x-4 top-4 z-10 flex items-center justify-between rounded-lg border border-line bg-card p-3">

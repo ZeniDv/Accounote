@@ -3,16 +3,17 @@ import { ArrowLeft } from 'lucide-react'
 import { createAutosaver, type SaveState } from './autosave'
 import { db } from './db'
 import { newId } from './id'
-import { addAttachment, createProblem, deleteProblem, removeAttachment, storageNearlyFull, updateProblem } from './problems'
+import { addAttachment, createProblem, deleteProblem, removeAttachment, setRelated, storageNearlyFull, updateProblem } from './problems'
 import type { AttemptStatus, Problem } from './types'
 import { alt, Area, AttachmentImage, box, btn, Pick, run, Section } from './ui'
 import { useLive } from './useLive'
 import { setGuard, useGuard } from './guard'
 import { toast } from './toast'
 import { ProblemLinks } from './study'
+import { AttachedSchedules } from './amortize'
 
 const blank = { topicId: '', title: '', question: '', myAnswer: '', myExplanation: '', correctAnswer: '', correctExplanation: '',
-  errorCategoryId: '', difficulty: '', confidence: '', source: '', takeaway: '', tags: '', status: 'unattempted' }
+  errorCategoryId: '', difficulty: '', confidence: '', source: '', takeaway: '', examTrap: '', tags: '', status: 'unattempted' }
 type Form = typeof blank
 const KEY = 'cpa-draft'
 const readDraft = (): Partial<Form> => { try { return JSON.parse(localStorage.getItem(KEY) ?? '{}') } catch { return {} } }
@@ -106,6 +107,7 @@ export function ProblemForm({ id, topicId }: { id?: string; topicId?: string }) 
     <details><summary>More details</summary><div className="space-y-3 pt-2">
       {text('Title', 'title')}
       <Pick label="Confidence" value={f.confidence} set={set('confidence')} options={levels(['Low', 'Medium', 'High'])} />
+      {area('Exam trap notes', 'examTrap')}
       {text('Source', 'source')}{text('Tags, separated by commas', 'tags')}{area('Personal takeaway', 'takeaway')}
     </div></details>
     {id ? <button className={btn + ' w-full'} onClick={done}>Done</button>
@@ -117,7 +119,7 @@ export function ProblemForm({ id, topicId }: { id?: string; topicId?: string }) 
 export function ProblemPage({ id }: { id: string }) {
   const data = useLive(async () => {
     const p = await db.problems.get(id)
-    return { p, images: await db.attachments.where('problemId').equals(id).toArray(), tries: await db.practiceAttempts.where('problemId').equals(id).toArray(), history: await db.reviewRecords.where('problemId').equals(id).toArray(),
+    return { p, images: await db.attachments.where('problemId').equals(id).toArray(), tries: await db.practiceAttempts.where('problemId').equals(id).toArray(), others: await db.problems.toArray(), history: await db.reviewRecords.where('problemId').equals(id).toArray(),
       error: p?.errorCategoryId ? (await db.errorCategories.get(p.errorCategoryId))?.name : undefined }
   }, [id]).data
   const [full, setFull] = useState(false)
@@ -130,7 +132,7 @@ export function ProblemPage({ id }: { id: string }) {
     <div className="flex gap-2"><a className={btn} href={`#edit/${id}`}>Edit</a>
       <button className={alt} onClick={() => run(db.problems.update(id, { favorite: !p.favorite }))}>{p.favorite ? 'Remove favorite' : 'Favorite'}</button></div>
     {show('Question', p.question)}{show('My answer', p.myAnswer)}{show('My explanation', p.myExplanation)}{show('Correct answer', p.correctAnswer)}
-    {show('Correct explanation', p.correctExplanation)}{show('Takeaway', p.takeaway)}{show('Source', p.source)}
+    {show('Correct explanation', p.correctExplanation)}{show('Exam trap', p.examTrap ?? '')}{show('Takeaway', p.takeaway)}{show('Source', p.source)}
     <Section title="Attachments">
       {data.images.map(a => <div key={a.id}><AttachmentImage blob={a.blob} />
         <button className={alt} onClick={() => { if (confirm('Remove this image?')) run(removeAttachment(a.id)) }}>Remove image</button></div>)}
@@ -138,8 +140,16 @@ export function ProblemPage({ id }: { id: string }) {
       <label className="block">Add screenshot<input type="file" accept="image/*" className="block w-full" onChange={e => { const file = e.target.files?.[0]; if (file) run(addAttachment(id, file)); e.target.value = '' }} /></label>
     </Section>
     <ProblemLinks p={p} />
+    <AttachedSchedules problemId={id} />
+    <Section title="Related problems">
+      {data.others.filter(o => p.relatedIds?.includes(o.id)).map(o => <div key={o.id} className="flex items-center gap-2"><a className={box + ' flex-1'} href={`#problem/${o.id}`}>{(o.title || o.question).slice(0, 60)}</a>
+        <button className={alt} onClick={() => run(setRelated(id, o.id, false))}>Unlink</button></div>)}
+      <Pick label="Link a similar or prerequisite problem" value="" set={v => { if (v) run(setRelated(id, v, true)) }}
+        options={[['', 'Choose'], ...data.others.filter(o => o.id !== id && !p.relatedIds?.includes(o.id)).map(o => [o.id, (o.title || o.question).slice(0, 60)] as [string, string])]} />
+    </Section>
+    <a className={alt + ' inline-block'} href={`#print/p-${id}`}>Print this problem</a>
     <Section title="Practice attempts">{data.tries.map(t => <p key={t.id} className="whitespace-pre-wrap">{new Date(t.createdAt).toLocaleDateString()}: {t.skipped ? 'skipped' : t.rating}{t.answer && `\n${t.answer}`}</p>)}</Section>
-    <Section title="Review history">{data.history.length ? data.history.map(h => <p key={h.id}>{h.localDate}: {h.rating}</p>) : <p className="text-muted">No reviews yet.</p>}</Section>
+    <Section title="Review history">{data.history.length ? data.history.map(h => <p key={h.id}>{h.localDate}: {h.rating}{h.difficultyBefore ? `, looked ${h.difficultyBefore}` : ''}{h.difficultyAfter ? `, felt ${h.difficultyAfter}` : ''}</p>) : <p className="text-muted">No reviews yet.</p>}</Section>
     <button className={alt + ' text-rose-500'} onClick={() => { if (confirm('Delete this problem, its images and its history?')) run(deleteProblem(id).then(() => { toast('Problem deleted.'); location.hash = `topic/${p.topicId}` })) }}>Delete problem</button>
   </div>
 }

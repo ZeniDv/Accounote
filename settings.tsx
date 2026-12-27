@@ -9,7 +9,7 @@ import { alt, Bar, box, btn, card, run, Section } from './ui'
 import { useLive } from './useLive'
 
 const report = 'What happened:\n\nWhat I expected:\n\nSteps to repeat it:\n1. \n\nPhone and browser:\n\nApp version: 1.2.0\n\n(Do not include private study data.)'
-const issueUrl = 'https://github.com/ZeniDv/CPA-Logbook/issues/new?title=Feedback%3A%20&body=' + encodeURIComponent(report)
+const issueUrl = 'https://github.com/ZeniDv/Accounote/issues/new?title=Feedback%3A%20&body=' + encodeURIComponent(report)
 const mb = (n: number) => `${(n / 1048576).toFixed(1)} MB`
 
 function Storage() {
@@ -34,6 +34,7 @@ export function SettingsPage({ theme }: { theme: string }) {
   const d = useLive(async () => ({ errors: await db.errorCategories.toArray(), exam: (await db.settings.get('examDate'))?.value ?? '',
     label: (await db.settings.get('examLabel'))?.value ?? '', last: (await db.settings.get('lastBackup'))?.value })).data
   const app = useInstall()
+  if (!d) return null
   const category = (id: string, old = '') => { const name = prompt('Error type name', old)?.trim(); if (name) run(db.errorCategories.put({ id, name })) }
   const light = theme === 'light'
   const disabled = 'w-full rounded-xl border px-4 py-3 font-semibold flex justify-center gap-2'

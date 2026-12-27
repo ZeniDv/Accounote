@@ -1,30 +1,12 @@
-# CPA Logbook
-
-Offline-first CPALE study log. Upload every file to the top level of the repo. Keep `.github/workflows/deploy.yml`; Pages source is GitHub Actions.
-
-## Install on Android
-Open the Pages link in Chrome, menu, Install app. Open it once online before using airplane mode.
-
-## Run on a computer
-Node 22: `npm install`, `npm run dev`. Check with `npm test` and `npm run build`.
-
-## Backup and restore
-Settings (gear icon). Download backup makes a ZIP. Restore checks the file, offers a safety backup, then replaces all data.
-
-## Features
-Six editable subjects and topics, quick capture, accounting toolbar, screenshots, search and filters, ten-question concept notes, learning gaps, spaced review, practice, progress, error types, exam countdown, themes, backup.
-
-## Test status
-Automated: dates, scheduling, search, practice summary, autosave, image sizing, backup validation and round trip.
-NOT tested by the author: any screen, the database, image compression, restore into the database, offline use, installation, updates, phone or desktop layout, migrations.
-
-## Phone checklist (use dummy data)
-1. Add a topic and a problem with a screenshot; close and reopen the app.
-2. Review it: solution stays hidden until revealed.
-3. Run practice, skip one question, check accuracy.
-4. Add a concept and a learning gap; reopen and check they saved.
-5. Download a backup, add a junk problem, restore: junk is gone, screenshot is back.
-6. Airplane mode: repeat steps 1 and 2.
-
-## Known limitations
-Subjects can be added and renamed, not deleted. Weekly and monthly charts count reviews and practice ratings, not first entries. Only database version 1 exists, so no migration has been run. No sync.
+CPA Logbook is an offline-first study system and error-tracking logbook built for CPALE candidates (currently in active development). Instead of treating practice mistakes as disposable notes, it routes every captured problem through a structured loop—Capture → Understand → Practice → Improve—paired with spaced repetition and learning-gap tracking.  
+​Key Capabilities
+​Quick Capture & Taxonomy: Log problems, answers, explanations, and screenshots, tagged across the 6 CPALE subjects (FAR, AFAR, AUD, TAX, RFBT, MAS).  
+​10-Question Concept Framework: Break down concepts systematically (What, Why, When, Determinants, How, Changes, Formula, Example, Scenario, Exam Check).  
+​Spaced Repetition & Review Engine: Schedule reviews (e.g., 1d → 3d → 7d → 14d → 30d), self-rate recall, and surface weak topics or recurring error patterns.  
+​Analytics & Exports: Track accuracy, subject performance, weekly velocity, and export reports/backups (JSON, ZIP, CSV, PDF planned).  
+​Local-First Architecture: Designed for zero server latency and privacy-by-design using client-side storage (IndexedDB / LocalForage) and compressed attachments.  
+​Planned Tech Stack
+​Frontend: HTML5, CSS3 / Tailwind, TypeScript / JavaScript, Vite  
+​Persistence & Processing: IndexedDB / local client storage, Web Workers, compression & ZIP backup/restore utilities  
+​Project Status
+​Work in progress. Architecture diagrams and schemas in this repo represent the target client-side data flow and may evolve as modules are implemented.

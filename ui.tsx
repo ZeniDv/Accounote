@@ -1,0 +1,56 @@
+import { useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import { db } from './db'
+import { useLive } from './useLive'
+import type { Problem } from './types'
+
+export const btn = 'rounded-lg bg-indigo-600 px-4 py-3 font-semibold text-white'
+export const alt = 'rounded-lg border border-line px-3 py-2 text-sm'
+export const box = 'w-full rounded-lg border border-line bg-card p-3'
+export const list = 'divide-y divide-line rounded-xl border border-line bg-card'
+export const run = (p: Promise<unknown>) => p.catch(e => alert((e as Error).message))
+
+export function Pick({ label, value, set, options }: { label: string; value: string; set: (v: string) => void; options: [string, string][] }) {
+  return <label className="block text-sm text-muted">{label}
+    <select className={box + ' text-ink'} value={value} onChange={e => set(e.target.value)}>
+      {options.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+    </select></label>
+}
+export function Area({ label, value, set }: { label: string; value: string; set: (v: string) => void }) {
+  const ref = useRef<HTMLTextAreaElement>(null)
+  const [mono, setMono] = useState(false)
+  const insert = (t: string) => {
+    const el = ref.current!
+    el.setRangeText(t, el.selectionStart, el.selectionEnd, 'end'); el.focus(); set(el.value)
+  }
+  return <div>
+    <span className="text-sm text-muted">{label}</span>
+    <div className="my-1 flex flex-wrap gap-1">
+      {['Dr. ', 'Cr. ', '₱', '÷', '×', '\n──────────\n'].map(t =>
+        <button type="button" key={t} className={alt} onClick={() => insert(t)}>{t.includes('─') ? 'Total line' : t.trim()}</button>)}
+      <button type="button" className={alt} aria-pressed={mono} onClick={() => setMono(!mono)}>{mono ? 'Normal text' : 'Monospace'}</button>
+    </div>
+    <textarea ref={ref} aria-label={label} rows={4} className={box + (mono ? ' font-mono text-sm' : '')} value={value} onChange={e => set(e.target.value)} />
+  </div>
+}
+export function AttachmentImage({ blob }: { blob?: Blob }) {
+  const [url, setUrl] = useState('')
+  useEffect(() => {
+    if (!blob) return
+    const u = URL.createObjectURL(blob); setUrl(u)
+    return () => URL.revokeObjectURL(u)
+  }, [blob?.size, blob?.type])
+  return url ? <img src={url} alt="Problem attachment" className="max-w-full rounded-lg" /> : <p className="text-muted">Image unavailable.</p>
+}
+export function Problems({ items, empty = 'No problems yet. Tap Log Problem to add one.' }: { items: Problem[]; empty?: string }) {
+  const topics = useLive(() => db.topics.toArray()).data
+  if (!items.length) return <p className="text-muted">{empty}</p>
+  const color = { Mastered: 'border-emerald-500', Learning: 'border-amber-500', 'Needs Review': 'border-rose-500', Unattempted: 'border-line' }
+  return <ul className="space-y-2">{items.map(p => <li key={p.id}>
+    <a href={`#problem/${p.id}`} className={`block rounded-lg border-l-4 bg-card p-3 ${color[p.masteryStatus]}`}>
+      <strong className="line-clamp-2">{p.favorite ? '★ ' : ''}{p.title || p.question}</strong>
+      <span className="block text-sm text-muted">{topics?.find(t => t.id === p.topicId)?.name}, {p.difficulty ?? 'no difficulty'}, {p.masteryStatus}, review {p.nextReviewDate}</span>
+    </a></li>)}</ul>
+}
+export const Section = ({ title, children }: { title: string; children: ReactNode }) =>
+  <section className="space-y-2"><h2 className="font-bold">{title}</h2>{children}</section>

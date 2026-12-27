@@ -1,0 +1,119 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { createAutosaver, type SaveState } from './autosave'
+import { db } from './db'
+import { newId } from './id'
+import { addAttachment, createProblem, deleteProblem, removeAttachment, storageNearlyFull, updateProblem } from './problems'
+import type { AttemptStatus, Problem } from './types'
+import { alt, Area, AttachmentImage, box, btn, Pick, run, Section } from './ui'
+import { useLive } from './useLive'
+import { ProblemLinks } from './study'
+
+const blank = { topicId: '', title: '', question: '', myAnswer: '', myExplanation: '', correctAnswer: '', correctExplanation: '',
+  errorCategoryId: '', difficulty: '', confidence: '', source: '', takeaway: '', tags: '', status: 'unattempted' }
+type Form = typeof blank
+const KEY = 'cpa-draft'
+const readDraft = (): Partial<Form> => { try { return JSON.parse(localStorage.getItem(KEY) ?? '{}') } catch { return {} } }
+
+async function content(f: Form) {
+  const { status, tags, ...rest } = f
+  const tagIds: string[] = []
+  for (const name of [...new Set(tags.split(',').map(t => t.trim()).filter(Boolean))]) {
+    let tag = await db.tags.where('name').equals(name).first()
+    if (!tag) { tag = { id: newId(), name }; await db.tags.add(tag) }
+    tagIds.push(tag.id)
+  }
+  return { ...rest, tagIds, errorCategoryId: f.errorCategoryId || undefined,
+    difficulty: (f.difficulty || undefined) as Problem['difficulty'], confidence: (f.confidence || undefined) as Problem['confidence'] }
+}
+
+export function ProblemForm({ id, topicId }: { id?: string; topicId?: string }) {
+  const [f, setF] = useState<Form | undefined>(id ? undefined : { ...blank, ...readDraft(), ...(topicId && { topicId }) })
+  const [state, setState] = useState<SaveState>('idle')
+  const [tried, setTried] = useState(false)
+  const busy = useRef(false)
+  const meta = useLive(async () => ({ subjects: await db.subjects.orderBy('order').toArray(), topics: await db.topics.toArray(), errors: await db.errorCategories.toArray() })).data
+  const saver = useMemo(() => createAutosaver<Form>(async v => {
+    if (!v.question.trim()) throw new Error('empty')
+    await updateProblem(id!, await content(v), v.status === 'unattempted' ? undefined : v.status as AttemptStatus)
+    if (v.status !== 'unattempted') setTried(true)
+  }, setState), [id])
+  useEffect(() => {
+    if (id) run(db.problems.get(id).then(async p => {
+      if (!p) return
+      const tags = (await db.tags.bulkGet(p.tagIds)).map(t => t?.name).filter(Boolean).join(', ')
+      setTried(p.totalAttempts > 0)
+      const next = { ...blank }
+      for (const k of Object.keys(blank) as (keyof Form)[]) next[k] = String((p as unknown as Record<string, unknown>)[k] ?? '')
+      setF({ ...next, tags, status: p.attemptStatus })
+    }))
+    const hide = () => { saver.flush() }
+    document.addEventListener('visibilitychange', hide)
+    return () => { document.removeEventListener('visibilitychange', hide); saver.flush() }
+  }, [id, saver])
+  if (!f || !meta) return null
+  const set = (k: keyof Form) => (v: string) => {
+    const next = { ...f, [k]: v }; setF(next)
+    if (id) saver.schedule(next)
+    else try { localStorage.setItem(KEY, JSON.stringify(next)) } catch { /* draft only */ }
+  }
+  const subjectOf = (t: string) => meta.subjects.find(s => s.id === meta.topics.find(x => x.id === t)?.subjectId)?.code
+  const save = () => {
+    if (busy.current) return
+    busy.current = true
+    run(content(f).then(c => createProblem(c, f.status as AttemptStatus)).then(newProblem => {
+      try { localStorage.removeItem(KEY) } catch { /* draft only */ }
+      location.hash = `problem/${newProblem}`
+    }).finally(() => { busy.current = false }))
+  }
+  const text = (label: string, k: keyof Form) => <label className="block text-sm text-muted">{label}
+    <input className={box + ' text-ink'} value={f[k]} onChange={e => set(k)(e.target.value)} /></label>
+  const area = (label: string, k: keyof Form) => <Area label={label} value={f[k]} set={set(k)} />
+  const levels = (v: string[]): [string, string][] => [['', 'Not set'], ...v.map(x => [x, x] as [string, string])]
+  return <div className="space-y-3">
+    {!meta.topics.length && <p className="text-muted">Create a topic first: Library, pick a subject, Add topic.</p>}
+    <Pick label="Subject and topic (required)" value={f.topicId} set={set('topicId')} options={[['', 'Choose'], ...meta.topics.map(t => [t.id, `${subjectOf(t.id)}: ${t.name}`] as [string, string])]} />
+    {area('Original question (required)', 'question')}
+    {!tried && <Pick label="Your attempt" value={f.status} set={set('status')} options={[['unattempted', 'Unattempted'], ['incorrect', 'Incorrect'], ['correct', 'Correct on my own'], ['assisted', 'Correct with help']]} />}
+    {area('My answer', 'myAnswer')}{area('My explanation', 'myExplanation')}{area('Correct answer', 'correctAnswer')}{area('Correct explanation', 'correctExplanation')}
+    <details><summary>More details</summary><div className="space-y-3 pt-2">
+      {text('Title', 'title')}
+      <Pick label="Error type" value={f.errorCategoryId} set={set('errorCategoryId')} options={[['', 'Not set'], ...meta.errors.map(e => [e.id, e.name] as [string, string])]} />
+      <Pick label="Difficulty" value={f.difficulty} set={set('difficulty')} options={levels(['Easy', 'Medium', 'Hard'])} />
+      <Pick label="Confidence" value={f.confidence} set={set('confidence')} options={levels(['Low', 'Medium', 'High'])} />
+      {text('Source', 'source')}{text('Tags, separated by commas', 'tags')}{area('Personal takeaway', 'takeaway')}
+    </div></details>
+    {id ? <><p role="status" className="text-muted">{state === 'error' ? 'Not saved. Check that the question is filled in.' : state === 'saving' ? 'Saving…' : 'Changes save automatically.'}</p>
+      <button className={btn} onClick={() => saver.flush().then(() => { location.hash = `problem/${id}` })}>Done</button></>
+      : <><button className={btn} onClick={save}>Save problem</button><p className="text-sm text-muted">Add screenshots after saving.</p></>}
+  </div>
+}
+
+export function ProblemPage({ id }: { id: string }) {
+  const data = useLive(async () => {
+    const p = await db.problems.get(id)
+    return { p, images: await db.attachments.where('problemId').equals(id).toArray(), tries: await db.practiceAttempts.where('problemId').equals(id).toArray(), history: await db.reviewRecords.where('problemId').equals(id).toArray(),
+      error: p?.errorCategoryId ? (await db.errorCategories.get(p.errorCategoryId))?.name : undefined }
+  }, [id]).data
+  const [full, setFull] = useState(false)
+  useEffect(() => { storageNearlyFull().then(setFull) }, [data?.images.length])
+  if (!data?.p) return <p className="text-muted">Problem not available.</p>
+  const p = data.p
+  const show = (title: string, value: string) => value && <Section title={title}><p className={box + ' whitespace-pre-wrap break-words'}>{value}</p></Section>
+  return <div className="space-y-4">
+    <p className="text-muted">{p.masteryStatus}, {p.attemptStatus}, next review {p.nextReviewDate}{data.error ? `, ${data.error}` : ''}</p>
+    <div className="flex gap-2"><a className={btn} href={`#edit/${id}`}>Edit</a>
+      <button className={alt} onClick={() => run(db.problems.update(id, { favorite: !p.favorite }))}>{p.favorite ? 'Remove favorite' : 'Favorite'}</button></div>
+    {show('Question', p.question)}{show('My answer', p.myAnswer)}{show('My explanation', p.myExplanation)}{show('Correct answer', p.correctAnswer)}
+    {show('Correct explanation', p.correctExplanation)}{show('Takeaway', p.takeaway)}{show('Source', p.source)}
+    <Section title="Attachments">
+      {data.images.map(a => <div key={a.id}><AttachmentImage blob={a.blob} />
+        <button className={alt} onClick={() => { if (confirm('Remove this image?')) run(removeAttachment(a.id)) }}>Remove image</button></div>)}
+      {full && <p className="text-amber-500">Phone storage for this app is over 80% full.</p>}
+      <label className="block">Add screenshot<input type="file" accept="image/*" className="block w-full" onChange={e => { const file = e.target.files?.[0]; if (file) run(addAttachment(id, file)); e.target.value = '' }} /></label>
+    </Section>
+    <ProblemLinks p={p} />
+    <Section title="Practice attempts">{data.tries.map(t => <p key={t.id} className="whitespace-pre-wrap">{new Date(t.createdAt).toLocaleDateString()}: {t.skipped ? 'skipped' : t.rating}{t.answer && `\n${t.answer}`}</p>)}</Section>
+    <Section title="Review history">{data.history.length ? data.history.map(h => <p key={h.id}>{h.localDate}: {h.rating}</p>) : <p className="text-muted">No reviews yet.</p>}</Section>
+    <button className={alt + ' text-rose-500'} onClick={() => { if (confirm('Delete this problem, its images and its history?')) run(deleteProblem(id).then(() => { location.hash = `topic/${p.topicId}` })) }}>Delete problem</button>
+  </div>
+}

@@ -1,0 +1,79 @@
+import { useState } from 'react'
+import { db } from './db'
+import { localDate } from './dates'
+import { searchProblems, type Filters, type Sort } from './search'
+import { addSubject, addTopic, deleteTopic, editSubject, editTopic } from './subjects'
+import type { Subject } from './types'
+import { alt, box, btn, list, Pick, Problems, run } from './ui'
+import { useLive } from './useLive'
+
+export function Library() {
+  const data = useLive(async () => ({ subjects: await db.subjects.orderBy('order').toArray(), problems: await db.problems.toArray(), topics: await db.topics.toArray(), tags: await db.tags.toArray(), errors: await db.errorCategories.toArray(), concepts: await db.conceptNotes.toArray() })).data
+  const [f, setF] = useState<Filters>({})
+  const [sort, setSort] = useState<Sort>('newest')
+  if (!data) return null
+  const active = Object.values(f).some(v => v !== undefined && v !== '')
+  const set = (k: keyof Filters) => (v: string) => setF({ ...f, [k]: v || undefined })
+  const opts = (all: string, values: string[]): [string, string][] => [['', all], ...values.map(v => [v, v] as [string, string])]
+  const names = new Map([...data.topics, ...data.tags, ...data.concepts].map(x => [x.id, x.name]))
+  const edit = (s?: Subject) => {
+    const code = prompt('Subject code', s?.code); if (!code) return
+    const name = prompt('Subject name', s?.name); if (!name) return
+    run(s ? editSubject(s.id, code, name) : addSubject(code, name))
+  }
+  return <div className="space-y-4">
+    <input className={box} placeholder="Search all problems" value={f.text ?? ''} onChange={e => set('text')(e.target.value)} />
+    <details><summary>Filter and sort</summary>
+      <div className="grid grid-cols-2 gap-2 pt-2">
+        <Pick label="Subject" value={f.subjectId ?? ''} set={set('subjectId')} options={[['', 'All'], ...data.subjects.map(s => [s.id, s.code] as [string, string])]} />
+        <Pick label="Attempt" value={f.attemptStatus ?? ''} set={set('attemptStatus')} options={opts('All', ['correct', 'assisted', 'incorrect', 'unattempted'])} />
+        <Pick label="Mastery" value={f.masteryStatus ?? ''} set={set('masteryStatus')} options={opts('All', ['Unattempted', 'Learning', 'Needs Review', 'Mastered'])} />
+        <Pick label="Difficulty" value={f.difficulty ?? ''} set={set('difficulty')} options={opts('All', ['Easy', 'Medium', 'Hard'])} />
+        <Pick label="Topic" value={f.topicId ?? ''} set={set('topicId')} options={[['', 'All'], ...data.topics.map(t => [t.id, t.name] as [string, string])]} />
+        <Pick label="Error type" value={f.errorCategoryId ?? ''} set={set('errorCategoryId')} options={[['', 'All'], ...data.errors.map(e => [e.id, e.name] as [string, string])]} />
+        <label className="block text-sm text-muted">Added since<input type="date" className={box + ' text-ink'} value={f.addedSince ?? ''} onChange={e => set('addedSince')(e.target.value)} /></label>
+        <Pick label="Sort" value={sort} set={v => setSort(v as Sort)} options={['newest', 'oldest', 'updated', 'difficulty', 'due', 'alphabetical'].map(v => [v, v])} />
+        <button className={alt} onClick={() => setF({ ...f, dueBy: f.dueBy ? undefined : localDate() })}>{f.dueBy ? 'Showing due only' : 'Show due only'}</button>
+        <button className={alt} onClick={() => setF({ ...f, favorite: f.favorite ? undefined : true })}>{f.favorite ? 'Showing favorites' : 'Show favorites'}</button>
+      </div></details>
+    <a className={alt + ' inline-block'} href="#concepts">Concept Library and learning gaps</a>
+    {active ? <Problems items={searchProblems(data.problems, f, sort, names)} empty="Nothing matches. Clear a filter." /> : <>
+      <ul className={list}>{data.subjects.map(s => <li key={s.id} className="flex items-center gap-2 p-3">
+        <a className="flex-1" href={`#subject/${s.id}`}><strong>{s.code}</strong><span className="block text-sm text-muted">{data.problems.filter(p => p.subjectId === s.id).length} problems</span></a>
+        <button className={alt} onClick={() => edit(s)}>Rename</button></li>)}</ul>
+      <button className={btn} onClick={() => edit()}>Add subject</button></>}
+  </div>
+}
+export function SubjectPage({ id }: { id: string }) {
+  const data = useLive(async () => ({ subject: await db.subjects.get(id), topics: await db.topics.where('subjectId').equals(id).toArray(), problems: await db.problems.where('subjectId').equals(id).toArray() }), [id]).data
+  if (!data) return null
+  return <div className="space-y-4">
+    <h2 className="font-bold">{data.subject?.name}</h2>
+    <a className={alt + ' inline-block'} href={`#concepts/${id}`}>Concepts and gaps</a>
+    {!data.topics.length && <p className="text-muted">Add a topic to start logging problems here.</p>}
+    <ul className="space-y-2">{data.topics.map(t => <li key={t.id}><a className={box + ' block'} href={`#topic/${t.id}`}>{t.name}
+      <span className="block text-sm text-muted">{data.problems.filter(p => p.topicId === t.id).length} problems</span></a></li>)}</ul>
+    <button className={btn} onClick={() => { const n = prompt('Topic name'); if (n) run(addTopic(id, n)) }}>Add topic</button>
+  </div>
+}
+export function TopicPage({ id }: { id: string }) {
+  const data = useLive(async () => ({ topic: await db.topics.get(id), topics: await db.topics.toArray(), problems: await db.problems.where('topicId').equals(id).reverse().sortBy('createdAt') }), [id]).data
+  const [to, setTo] = useState('')
+  const [compact, setCompact] = useState(true)
+  if (!data?.topic) return <p className="text-muted">Topic not available.</p>
+  const t = data.topic
+  const leave = () => { location.hash = `subject/${t.subjectId}` }
+  return <div className="space-y-4">
+    <h2 className="font-bold">{t.name}</h2><p className="text-muted">{t.description}</p>
+    <div className="flex gap-2"><a className={btn} href={`#log/${id}`}>Add problem here</a><a className={alt} href={`#concepts/${id}`}>Concepts</a>
+      <button className={alt} onClick={() => setCompact(!compact)}>{compact ? 'Detailed view' : 'Compact view'}</button></div>
+    {compact ? <Problems items={data.problems} /> : data.problems.map(p => <a key={p.id} href={`#problem/${p.id}`} className={box + ' block whitespace-pre-wrap'}>{p.question}</a>)}
+    <details><summary>Manage topic</summary><div className="space-y-2 pt-2">
+      <button className={alt} onClick={() => { const n = prompt('Topic name', t.name); if (!n) return; run(editTopic(id, n, prompt('Description', t.description) ?? t.description)) }}>Rename or describe</button>
+      {data.problems.length > 0 && <><Pick label="Move everything to another topic, then delete this one" value={to} set={setTo}
+        options={[['', 'Choose a topic'], ...data.topics.filter(x => x.id !== id).map(x => [x.id, x.name] as [string, string])]} />
+        {to && <button className={alt} onClick={() => run(deleteTopic(id, { moveTo: to }).then(leave))}>Move and delete topic</button>}</>}
+      <button className={alt + ' text-rose-500'} onClick={() => { if (confirm(`Permanently delete this topic, its ${data.problems.length} problems, and its concepts and gaps?`)) run(deleteTopic(id, { deleteAll: true }).then(leave)) }}>Delete topic and its records</button>
+    </div></details>
+  </div>
+}

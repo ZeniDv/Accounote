@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { ChevronRight, Pencil } from 'lucide-react'
 import { db } from './db'
 import { localDate } from './dates'
-import { searchProblems, type Filters, type Sort } from './search'
+import { matches, searchProblems, type Filters, type Sort } from './search'
 import { addSubject, addTopic, deleteTopic, editSubject, editTopic } from './subjects'
 import type { Subject } from './types'
 import { alt, Bar, box, btn, card, Pick, Problems, run } from './ui'
 import { useLive } from './useLive'
+import { toast } from './toast'
 
 export function Library() {
   const data = useLive(async () => ({ subjects: await db.subjects.orderBy('order').toArray(), problems: await db.problems.toArray(), topics: await db.topics.toArray(), tags: await db.tags.toArray(), errors: await db.errorCategories.toArray(), concepts: await db.conceptNotes.toArray(), gaps: await db.learningGaps.toArray() })).data
@@ -34,12 +35,14 @@ export function Library() {
         <Pick label="Error type" value={f.errorCategoryId ?? ''} set={set('errorCategoryId')} options={[['', 'All'], ...data.errors.map(e => [e.id, e.name] as [string, string])]} />
         <label className="block text-sm text-muted">Added since<input type="date" className={box + ' text-ink'} value={f.addedSince ?? ''} onChange={e => set('addedSince')(e.target.value)} /></label>
         <Pick label="Sort" value={sort} set={v => setSort(v as Sort)} options={['newest', 'oldest', 'updated', 'difficulty', 'due', 'alphabetical'].map(v => [v, v])} />
-        <button className={alt} onClick={() => setF({ ...f, dueBy: f.dueBy ? undefined : localDate() })}>{f.dueBy ? 'Showing due only' : 'Show due only'}</button>
+        <label className="block text-sm text-muted">Due on or before<input type="date" className={box + ' text-ink'} value={f.dueBy ?? ''} onChange={e => set('dueBy')(e.target.value)} /></label>
         <button className={alt} onClick={() => setF({ ...f, favorite: f.favorite ? undefined : true })}>{f.favorite ? 'Showing favorites' : 'Show favorites'}</button>
       </div></details>
     <a className="flex items-center gap-3 rounded-xl border border-indigo-500 bg-card p-4" href="#concepts">
       <span className="flex-1"><strong className="block">Concept Library and Learning Gaps</strong><span className="text-sm text-muted">{data.concepts.length} concepts tracked</span></span>
       {data.gaps.some(g => g.status !== 'Resolved') && <span className="rounded-full bg-rose-500 px-2 text-xs text-white">{data.gaps.filter(g => g.status !== 'Resolved').length} active gaps</span>}<ChevronRight /></a>
+    {(f.text ?? '').trim() && data.concepts.filter(c => matches(c.name + ' ' + (data.topics.find(t => t.id === c.topicId)?.name ?? ''), f.text!)).map(c =>
+      <a key={c.id} className={card + ' block'} href={`#concept/${c.id}`}>Concept: {c.name}</a>)}
     {active ? <Problems items={searchProblems(data.problems, f, sort, names)} empty="Nothing matches. Clear a filter." /> : <>
       <div className="space-y-3">{data.subjects.map(s => {
         const mine = data.problems.filter(p => p.subjectId === s.id)
@@ -69,12 +72,13 @@ export function SubjectPage({ id }: { id: string }) {
   </div>
 }
 export function TopicPage({ id }: { id: string }) {
-  const data = useLive(async () => ({ topic: await db.topics.get(id), topics: await db.topics.toArray(), problems: await db.problems.where('topicId').equals(id).reverse().sortBy('createdAt') }), [id]).data
+  const data = useLive(async () => ({ topic: await db.topics.get(id), topics: await db.topics.toArray(), problems: await db.problems.where('topicId').equals(id).reverse().sortBy('createdAt'),
+    concepts: await db.conceptNotes.where('topicId').equals(id).count(), gaps: await db.learningGaps.where('topicId').equals(id).count() }), [id]).data
   const [to, setTo] = useState('')
   const [compact, setCompact] = useState(true)
   if (!data?.topic) return <p className="text-muted">Topic not available.</p>
   const t = data.topic
-  const leave = () => { location.hash = `subject/${t.subjectId}` }
+  const leave = () => { toast('Topic deleted.'); location.hash = `subject/${t.subjectId}` }
   return <div className="space-y-4">
     <h2 className="font-bold">{t.name}</h2><p className="text-muted">{t.description}</p>
     <div className="flex gap-2"><a className={btn} href={`#log/${id}`}>Add problem here</a><a className={alt} href={`#concepts/${id}`}>Concepts</a>
@@ -82,10 +86,10 @@ export function TopicPage({ id }: { id: string }) {
     {compact ? <Problems items={data.problems} /> : data.problems.map(p => <a key={p.id} href={`#problem/${p.id}`} className={box + ' block whitespace-pre-wrap'}>{p.question}</a>)}
     <details><summary>Manage topic</summary><div className="space-y-2 pt-2">
       <button className={alt} onClick={() => { const n = prompt('Topic name', t.name); if (!n) return; run(editTopic(id, n, prompt('Description', t.description) ?? t.description)) }}>Rename or describe</button>
-      {data.problems.length > 0 && <><Pick label="Move everything to another topic, then delete this one" value={to} set={setTo}
+      {data.problems.length + data.concepts + data.gaps > 0 && <><Pick label="Move everything to another topic, then delete this one" value={to} set={setTo}
         options={[['', 'Choose a topic'], ...data.topics.filter(x => x.id !== id).map(x => [x.id, x.name] as [string, string])]} />
         {to && <button className={alt} onClick={() => run(deleteTopic(id, { moveTo: to }).then(leave))}>Move and delete topic</button>}</>}
-      <button className={alt + ' text-rose-500'} onClick={() => { if (confirm(`Permanently delete this topic, its ${data.problems.length} problems, and its concepts and gaps?`)) run(deleteTopic(id, { deleteAll: true }).then(leave)) }}>Delete topic and its records</button>
+      <button className={alt + ' text-rose-500'} onClick={() => { if (confirm(`Permanently delete this topic, ${data.problems.length} problems, ${data.concepts} concepts and ${data.gaps} learning gaps?`)) run(deleteTopic(id, { deleteAll: true }).then(leave)) }}>Delete topic and its records</button>
     </div></details>
   </div>
 }

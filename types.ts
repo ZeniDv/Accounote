@@ -12,7 +12,7 @@ export interface Problem extends Base {
   errorCategoryId?: string; difficulty?: 'Easy' | 'Medium' | 'Hard'; confidence?: 'Low' | 'Medium' | 'High'
   source: string; takeaway: string; tagIds: string[]; conceptIds: string[]; favorite: boolean
   attemptStatus: AttemptStatus; masteryStatus: MasteryStatus
-  streak: number; intervalIndex: number; nextReviewDate: string; lastReviewDate?: string; lastMissDate?: string // YYYY-MM-DD, local
+  streak: number; intervalIndex: number; nextReviewDate: string; lastReviewDate?: string; lastMissDate?: string; masteredAt?: string // YYYY-MM-DD, local
   totalAttempts: number; independentSuccesses: number; assistedSuccesses: number; incorrectAttempts: number
 }
 export interface Attachment extends Base { problemId: string; blob: Blob; mimeType: string; size: number; width: number; height: number }
@@ -27,4 +27,6 @@ export interface PracticeSession extends Base { problemIds: string[]; finishedAt
 export interface PracticeAttempt { id: string; sessionId: string; problemId: string; answer: string; rating?: Rating; skipped: boolean; createdAt: string }
 export interface Tag { id: string; name: string }
 export interface ErrorCategory { id: string; name: string }
-export interface Setting { key: 'theme' | 'examDate' | 'examLabel' | 'lastBackup'; value: string }
+export interface Setting { key: 'theme' | 'examDate' | 'examLabel' | 'lastBackup' | 'autoSchedule' | 'autoKeep'; value: string }
+export interface AutoBackup { id: string; createdAt: string; size: number; sha256: string; data: Uint8Array }
+export interface SavedSchedule extends Base { problemId?: string; name: string; inputs: Record<string, string>; rows: Record<string, string | number>[] }

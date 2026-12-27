@@ -4,7 +4,7 @@ export interface SetOptions { kind: Kind; subjectIds?: string[]; topicIds?: stri
 export function buildSet(list: Problem[], o: SetOptions, random = Math.random): Problem[] {
   const test: Record<Kind,(p: Problem) => boolean> = {
     random: () => true, incorrect: p => p.attemptStatus === 'incorrect', due: p => p.nextReviewDate <= o.today,
-    difficult: p => p.difficulty === 'Hard', mastered: p => p.masteryStatus === 'Mastered' }
+    difficult: p => p.difficulty === 'Hard', mastered: p => !!p.masteredAt || p.masteryStatus === 'Mastered' }
   const pool = list.filter(p => test[o.kind](p) && (!o.subjectIds?.length || o.subjectIds.includes(p.subjectId))
     && (!o.topicIds?.length || o.topicIds.includes(p.topicId)))
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]] }

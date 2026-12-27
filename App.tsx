@@ -4,6 +4,8 @@ import { useRegisterSW } from 'virtual:pwa-register/react'
 import { db } from './db'
 import { localDate } from './dates'
 import { useLive } from './useLive'
+import { runAutoBackup } from './autoBackup'
+import { toast, Toaster } from './toast'
 import { Dashboard } from './dashboard'
 import { Library, SubjectPage, TopicPage } from './library'
 import { ProblemForm, ProblemPage } from './problem'
@@ -25,6 +27,11 @@ export default function App() {
     const timer = setInterval(() => setToday(localDate()), 30000)
     return () => { removeEventListener('hashchange', onHash); clearInterval(timer) }
   }, [])
+  useEffect(() => {
+    const go = () => { if (document.visibilityState === 'visible') runAutoBackup().then(made => { if (made) toast('Automatic backup saved.') }, e => toast(`Automatic backup failed: ${(e as Error).message}`, 'error')) }
+    go(); document.addEventListener('visibilitychange', go)
+    return () => document.removeEventListener('visibilitychange', go)
+  }, [today])
   const failed = useLive(() => db.subjects.count()).error
   const [route, arg] = page.split('/')
   const tab = ['subject','topic','problem','edit','concepts','concept','gap'].includes(route) ? 'library' : route === 'practice' ? 'review' : route
@@ -44,15 +51,16 @@ export default function App() {
   return (
     <div className="min-h-dvh md:flex">
       <nav className="hidden md:flex w-56 flex-col gap-1 border-r border-line p-4">
-        <strong className="mb-4">CPA Logbook</strong>{nav.map(link)}
+        <strong className="mb-4 flex items-center gap-2"><img src="./icon-192.png" alt="" className="h-8 w-8 rounded-lg" />Accounote</strong>{nav.map(link)}
         <a href="#settings" className="mt-auto flex gap-3 px-3 py-2 text-muted"><Settings size={22} />Settings</a>
       </nav>
       <main className="mx-auto w-full max-w-2xl p-4 pb-40 pt-[calc(1rem+env(safe-area-inset-top))]">
         <header className="ruled mb-4 flex items-center justify-between">
-          <h1 className="text-2xl font-bold">{title}</h1>
+          <h1 className="flex items-center gap-2 text-2xl font-bold">{route === 'home' && <img src="./icon-192.png" alt="" className="h-8 w-8 rounded-lg md:hidden" />}{route === 'home' ? 'Accounote' : title}</h1>
           <a href="#settings" aria-label="Settings" className="p-2 md:hidden"><Settings /></a>
         </header>
         {failed && <p role="alert" className="text-rose-500">Your data could not be opened. Do not clear site data. {failed}</p>}
+        {route === 'home' && <p className="mb-4 text-muted">Your mistakes. Your progress. Your mastery.</p>}
         {route === 'home' && <Dashboard today={today} />}
         {route === 'library' && <Library />}
         {route === 'subject' && <SubjectPage key={arg} id={arg} />}
@@ -70,6 +78,7 @@ export default function App() {
       </main>
       {route !== 'log' && route !== 'edit' && <a href="#log" className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-6 flex gap-2 rounded-full bg-indigo-600 px-5 py-3 font-semibold text-white shadow-lg"><Plus />Log Problem</a>}
       <nav className="md:hidden fixed inset-x-0 bottom-0 flex border-t border-line bg-card pb-[env(safe-area-inset-bottom)]">{nav.map(link)}</nav>
+      <Toaster />
       {needRefresh && <div role="status" className="fixed inset-x-4 top-4 z-10 flex items-center justify-between rounded-lg border border-line bg-card p-3">
         A new version is ready.<button className="font-semibold text-indigo-400" onClick={() => updateServiceWorker(true)}>Update now</button></div>}
     </div>

@@ -8,10 +8,11 @@ import { finishSession, recordAttempt, startSession } from './session'
 import type { Problem, Rating } from './types'
 import { alt, Area, AttachmentImage, box, btn, card, Pick, run, Section } from './ui'
 import { useLive } from './useLive'
+import { useGuard } from './guard'
 
 const ratings: [Rating, string, string, string][] = [
-  ['independent', 'Got it independently', '+1 streak', 'border-emerald-500 text-emerald-500'], ['assisted', 'Needed help', 'reset to 1 day', 'border-amber-500 text-amber-500'],
-  ['wrong', 'Got it wrong', 'due today', 'border-rose-500 text-rose-500'], ['dont-understand', "Don't understand", 'due today + learning gap', 'border-rose-500 text-rose-500']]
+  ['independent', 'Got it right independently', '+1 streak', 'border-emerald-500 text-emerald-500'], ['assisted', 'Got it right but needed help', 'reset to 1 day', 'border-amber-500 text-amber-500'],
+  ['wrong', 'Got it wrong', 'due today', 'border-rose-500 text-rose-500'], ['dont-understand', "Still don't understand", 'due today + learning gap', 'border-rose-500 text-rose-500']]
 
 /** Saved answers are not rendered at all until revealed. */
 function Card({ id, practice, onDone }: { id: string; practice?: boolean; onDone: (rating: Rating | undefined, answer: string) => Promise<unknown> }) {
@@ -49,6 +50,7 @@ export function Review({ start }: { start?: string }) {
     if (!start || queue) return
     run(db.problems.where('nextReviewDate').belowOrEqual(localDate()).toArray().then(ps => setQueue(ps.filter(p => start === 'start' || p.topicId === start).map(p => p.id))))
   }, [start])
+  useGuard(queue && i < queue.length && !stuck ? 'Leave this review? Ratings already given are saved.' : null)
   const next = () => { setStuck(undefined); setI(i + 1) }
   if (stuck) return <div className="space-y-3"><p>Recorded. Pin down what is missing?</p>
     <button className={btn} onClick={() => run(createGap(stuck.topicId, { problemId: stuck.id }).then(g => { location.hash = `gap/${g}` }))}>Create learning gap</button>{' '}
@@ -74,11 +76,18 @@ export function Practice() {
   const [count, setCount] = useState('10')
   const [s, setS] = useState<{ id: string; ids: string[] }>()
   const [i, setI] = useState(0)
+  const [stuckIn, setStuckIn] = useState<Problem>()
+  useGuard(s && i < s.ids.length && !stuckIn ? 'Leave this practice session? Your place will be lost.' : null)
   const attempts = useLive(async () => s ? db.practiceAttempts.where('sessionId').equals(s.id).toArray() : [], [s?.id]).data
   if (!d) return null
+  if (stuckIn) return <div className="space-y-3"><p>Recorded. Add a learning gap for this problem?</p>
+    <button className={btn} onClick={() => run(createGap(stuckIn.topicId, { problemId: stuckIn.id }).then(() => setStuckIn(undefined)))}>Create learning gap</button>{' '}
+    <button className={alt} onClick={() => setStuckIn(undefined)}>Continue</button>
+    <p className="text-sm text-muted">The gap is saved to Learning Gaps so you can fill it in after this session.</p></div>
   if (s && i < s.ids.length) return <><p className="mb-3 font-bold">PROBLEM {i + 1} OF {s.ids.length}</p>
     <Card key={s.ids[i]} id={s.ids[i]} practice onDone={async (r, answer) => {
       await recordAttempt(s.id, s.ids[i], answer, r)
+      if (r === 'dont-understand') setStuckIn(await db.problems.get(s.ids[i]))
       if (i + 1 === s.ids.length) await finishSession(s.id)
       setI(i + 1)
     }} /></>

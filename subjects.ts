@@ -45,7 +45,7 @@ export function deleteTopic(id: string, choice?: { moveTo: string } | { deleteAl
 }
 /** Call inside a transaction over all tables. */
 export async function removeProblems(ids: string[]) {
-  for (const t of [db.attachments, db.reviewRecords, db.practiceAttempts]) await db.table(t.name).where('problemId').anyOf(ids).delete()
+  for (const t of [db.attachments, db.reviewRecords, db.practiceAttempts, db.schedules]) await db.table(t.name).where('problemId').anyOf(ids).delete()
   await db.learningGaps.where('problemId').anyOf(ids).modify(g => { delete g.problemId })
   await db.practiceSessions.toCollection().modify(s => { s.problemIds = s.problemIds.filter(p => !ids.includes(p)) })
   await db.problems.bulkDelete(ids)

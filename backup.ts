@@ -1,9 +1,23 @@
 import JSZip from 'jszip'
 
-export const SCHEMA = 1
-export const TABLES = ['subjects','topics','problems','attachments','conceptNotes','conceptCheckpoints','learningGaps','reviewRecords','practiceSessions','practiceAttempts','tags','errorCategories','settings'] as const
+export const SCHEMA = 2
+export const TABLES = ['subjects','topics','problems','attachments','conceptNotes','conceptCheckpoints','learningGaps','reviewRecords','practiceSessions','practiceAttempts','tags','errorCategories','settings','schedules'] as const
 export type Row = Record<string, any>
 export type Data = Record<(typeof TABLES)[number], Row[]>
+
+/** Optional links to deleted records are removed rather than making a whole backup unusable. Returns how many. */
+export function dropDanglingLinks(data: Data) {
+  const has = (t: keyof Data) => new Set(data[t].map(r => r.id))
+  const tags = has('tags'), concepts = has('conceptNotes'), problems = has('problems'), errors = has('errorCategories')
+  let removed = 0
+  const keep = (list: string[], ids: Set<string>) => list.filter(x => ids.has(x) || !++removed)
+  for (const p of data.problems) {
+    p.tagIds = keep(p.tagIds, tags); p.conceptIds = keep(p.conceptIds, concepts)
+    if (p.errorCategoryId && !errors.has(p.errorCategoryId)) { delete p.errorCategoryId; removed++ }
+  }
+  for (const s of data.practiceSessions) s.problemIds = keep(s.problemIds, problems)
+  return removed
+}
 
 /** attachments carry `bytes`; they are written as separate files. */
 export async function packBackup(data: Data) {
@@ -24,10 +38,12 @@ export async function readBackup(input: ArrayBuffer | Uint8Array) {
   try {
     zip = await JSZip.loadAsync(input, { checkCRC32: true })
     manifest = JSON.parse(await zip.file('manifest.json')!.async('string'))
-  } catch { throw new Error('This file is damaged or is not a CPA Logbook backup.') }
-  if (manifest?.app !== 'cpa-logbook') throw new Error('This is not a CPA Logbook backup.')
-  if (manifest.schemaVersion !== SCHEMA) throw new Error('This backup was made by a different data version.')
+  } catch { throw new Error('This file is damaged or is not a Accounote or CPA Logbook backup.') }
+  if (manifest?.app !== 'cpa-logbook') throw new Error('This is not a Accounote or CPA Logbook backup.')
+  if (manifest.schemaVersion !== 1 && manifest.schemaVersion !== SCHEMA) throw new Error('This backup was made by a different data version.')
   const data = manifest.data as Data
+  // Version 1 backups (app 1.1.x) have no schedules.
+  if (manifest.schemaVersion === 1 && data && manifest.counts) { data.schedules = []; manifest.counts.schedules = 0 }
   const ids = {} as Record<string, Set<string>>
   for (const t of TABLES) {
     const rows = data?.[t]
@@ -43,9 +59,21 @@ export async function readBackup(input: ArrayBuffer | Uint8Array) {
   link('attachments', 'problemId', 'problems'); link('conceptNotes', 'topicId', 'topics'); link('conceptCheckpoints', 'conceptId', 'conceptNotes')
   link('learningGaps', 'topicId', 'topics'); link('learningGaps', 'problemId', 'problems', true); link('learningGaps', 'conceptId', 'conceptNotes', true)
   link('reviewRecords', 'problemId', 'problems'); link('practiceAttempts', 'sessionId', 'practiceSessions'); link('practiceAttempts', 'problemId', 'problems')
+  link('schedules', 'problemId', 'problems', true)
+  if (data.schedules.some(s => typeof s.name !== 'string' || !Array.isArray(s.rows) || typeof s.inputs !== 'object')) throw new Error('Backup has malformed schedules.')
   const strings = ['title','question','myAnswer','myExplanation','correctAnswer','correctExplanation','nextReviewDate','createdAt','updatedAt','masteryStatus','attemptStatus']
   if (data.problems.some(p => strings.some(k => typeof p[k] !== 'string') || !Array.isArray(p.tagIds) || !Array.isArray(p.conceptIds)))
     throw new Error('Backup has malformed problem records.')
+  const fields: Partial<Record<keyof Data, string[]>> = {
+    subjects: ['code','name'], topics: ['name','description'], attachments: ['mimeType'], conceptNotes: ['name'], conceptCheckpoints: ['answer','status'],
+    learningGaps: ['concept','unclear','missingPiece','studyNext','status'], reviewRecords: ['rating','localDate'], practiceAttempts: ['answer'],
+    tags: ['name'], errorCategories: ['name'], settings: ['value'] }
+  for (const t of TABLES) if (data[t].some(r => fields[t]?.some(k => typeof r[k] !== 'string'))) throw new Error(`Backup has malformed records: ${t}.`)
+  if (data.conceptCheckpoints.some(c => typeof c.number !== 'number') || data.practiceSessions.some(s => !Array.isArray(s.problemIds)))
+    throw new Error('Backup has malformed study records.')
+  const topicSubject = new Map(data.topics.map(t => [t.id, t.subjectId]))
+  if (data.problems.some(p => topicSubject.get(p.topicId) !== p.subjectId)) throw new Error('Backup has a broken link: problem subject.')
+  dropDanglingLinks(data)
   for (const a of data.attachments) {
     const file = zip.file(String(a.file))
     if (!file) throw new Error('Backup is missing an image.')

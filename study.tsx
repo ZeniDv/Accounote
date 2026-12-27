@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createAutosaver, type SaveState } from './autosave'
-import { createConcept, createGap, deleteConcept, linkConcept, saveCheckpoint } from './concepts'
+import { createConcept, createGap, deleteConcept, linkConcept, renameConcept, saveCheckpoint, unlinkConcept } from './concepts'
 import { db } from './db'
 import type { ConceptCheckpoint, LearningGap, Problem, Understanding } from './types'
 import { alt, Area, box, btn, list, Pick, run, Section } from './ui'
@@ -63,7 +63,8 @@ export function ConceptPage({ id }: { id: string }) {
   if (!d?.note) return <p className="text-muted">Concept not available.</p>
   const understood = d.points.filter(p => p.status === 'Understood').length
   return <div className="space-y-3">
-    <h2 className="font-bold">{d.note.name}</h2>
+    <div className="flex items-center gap-2"><h2 className="flex-1 font-bold">{d.note.name}</h2>
+      <button className={alt} onClick={() => { const n = prompt('Concept name', d.note!.name); if (n) run(renameConcept(id, n)) }}>Rename</button></div>
     <p>{understood} of 10 understood</p><progress className="w-full" max={10} value={understood} />
     <p className="text-sm font-bold">READ → ASK → ANSWER → CONNECT → WHITEBOARD BLURT → PRACTICE</p>
     <p className="text-sm text-muted">If you get stuck, don't reread everything. Identify the exact missing puzzle piece, learn that piece, and reconnect it to the bigger concept.</p>
@@ -104,7 +105,8 @@ export function ProblemLinks({ p }: { p: Problem }) {
   const d = useLive(async () => ({ notes: await db.conceptNotes.toArray(), gaps: await db.learningGaps.where('problemId').equals(p.id).toArray() }), [p.id]).data
   if (!d) return null
   return <Section title="Concepts and gaps">
-    <ul className={list}>{d.notes.filter(n => p.conceptIds.includes(n.id)).map(n => <li key={n.id}><a className="block p-3" href={`#concept/${n.id}`}>Concept: {n.name}</a></li>)}
+    <ul className={list}>{d.notes.filter(n => p.conceptIds.includes(n.id)).map(n => <li key={n.id} className="flex items-center gap-2 p-2"><a className="flex-1" href={`#concept/${n.id}`}>Concept: {n.name}</a>
+        <button className={alt} onClick={() => run(unlinkConcept(p.id, n.id))}>Unlink</button></li>)}
       {d.gaps.map(g => <li key={g.id}><a className="block p-3" href={`#gap/${g.id}`}>Gap: {g.missingPiece || g.unclear || 'Untitled'} ({g.status})</a></li>)}</ul>
     <Pick label="Link an existing concept" value="" set={v => { if (v) run(linkConcept(p.id, v)) }} options={[['', 'Choose'], ...d.notes.filter(n => !p.conceptIds.includes(n.id)).map(n => [n.id, n.name] as [string, string])]} />
     <button className={alt} onClick={() => { const n = prompt('Concept name'); if (n) run(createConcept(p.topicId, n).then(async c => { await linkConcept(p.id, c); location.hash = `concept/${c}` })) }}>New concept</button>{' '}

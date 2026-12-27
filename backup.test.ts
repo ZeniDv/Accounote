@@ -1,11 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import JSZip from 'jszip'
 import { packBackup, readBackup, TABLES, type Data } from './backup'
 
 const sample = () => {
   const data = Object.fromEntries(TABLES.map(t => [t, []])) as unknown as Data
-  data.subjects = [{ id: 's' }]
-  data.topics = [{ id: 't', subjectId: 's' }]
+  data.subjects = [{ id: 's', code: 'FAR', name: 'x' }]
+  data.topics = [{ id: 't', subjectId: 's', name: 'x', description: '' }]
   const text = Object.fromEntries(['title','question','myAnswer','myExplanation','correctAnswer','correctExplanation','nextReviewDate','createdAt','updatedAt','masteryStatus','attemptStatus'].map(k => [k, '₱ x']))
   data.problems = [{ ...text, id: 'p', topicId: 't', subjectId: 's', tagIds: [], conceptIds: [] }]
   data.attachments = [{ id: 'a', problemId: 'p', mimeType: 'image/webp', size: 3, bytes: new Uint8Array([1,2,3]) }]
@@ -22,4 +23,20 @@ test('restore rejects junk, broken links and bad images', async () => {
   await assert.rejects(readBackup(await packBackup(orphan)), /broken link/)
   const short = sample(); short.attachments[0].size = 9
   await assert.rejects(readBackup(await packBackup(short)), /image is damaged/)
+})
+test('restore rejects malformed records and drops dangling optional links', async () => {
+  const bad = sample(); delete bad.topics[0].name
+  await assert.rejects(readBackup(await packBackup(bad)), /malformed records: topics/)
+  const loose = sample(); Object.assign(loose.problems[0], { tagIds: ['gone'], conceptIds: ['gone'], errorCategoryId: 'gone' })
+  const out = await readBackup(await packBackup(loose))
+  assert.deepEqual([out.problems[0].tagIds, out.problems[0].conceptIds, out.problems[0].errorCategoryId], [[], [], undefined])
+})
+test('a version 1 backup still restores', async () => {
+  const zip = await JSZip.loadAsync(await packBackup(sample()))
+  const manifest = JSON.parse(await zip.file('manifest.json')!.async('string'))
+  manifest.schemaVersion = 1; delete manifest.data.schedules; delete manifest.counts.schedules
+  zip.file('manifest.json', JSON.stringify(manifest))
+  const out = await readBackup(await zip.generateAsync({ type: 'uint8array' }))
+  assert.equal(out.problems.length, 1)
+  assert.deepEqual(out.schedules, [])
 })

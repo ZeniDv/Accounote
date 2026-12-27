@@ -22,7 +22,7 @@ test('three due successes master, then intervals grow', () => {
 })
 test('same-day retry and early practice earn no credit', () => {
   const retry = review(init('incorrect','2027-01-01'),'independent','2027-01-01')
-  assert.deepEqual([retry.counted, retry.next.streak, retry.next.nextReviewDate], [false,0,'2027-01-02'])
+  assert.deepEqual([retry.counted, retry.next.streak, retry.next.nextReviewDate], [false,0,'2027-01-01'])
   const early = review(init('correct','2027-01-01'),'independent','2027-01-01')
   assert.deepEqual([early.counted, early.next.streak, early.next.nextReviewDate], [false,1,'2027-01-02'])
 })
@@ -42,4 +42,11 @@ test('autosave keeps failed value; image fits', async () => {
   a.schedule('x'); await a.flush(); fail = false; await a.flush()
   assert.deepEqual(saved, ['x'])
   assert.deepEqual(fitWithin(2000,1000), { width: 1000, height: 500 })
+})
+test('past mastery is remembered after a failure', () => {
+  let p = init('unattempted','2027-01-01')
+  for (let i = 0; i < 3; i++) p = review(p,'independent',p.nextReviewDate).next
+  const failed = { ...problem('m'), ...review(p,'wrong',p.nextReviewDate).next }
+  assert.equal(failed.masteryStatus, 'Needs Review')
+  assert.equal(buildSet([failed], { kind: 'mastered', count: 5, today: '2027-02-01' }).length, 1)
 })

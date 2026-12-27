@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [react(), VitePWA({
     registerType: 'prompt', // never reload while the user is typing
     manifest: {
-      name: 'CPA Logbook', short_name: 'CPA Logbook',
+      name: 'Accounote', short_name: 'Accounote',
       description: 'Your mistakes. Your progress. Your mastery.',
       start_url: './', scope: './', display: 'standalone',
       theme_color: '#0F172A', background_color: '#0F172A',

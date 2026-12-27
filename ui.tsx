@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { db } from './db'
+import { toast } from './toast'
 import { useLive } from './useLive'
 import type { Problem } from './types'
 
@@ -16,7 +17,7 @@ export function Bar({ label, value, max, text, color = 'bg-indigo-500' }: { labe
 export const alt = 'rounded-lg border border-line px-3 py-2 text-sm'
 export const box = 'w-full rounded-lg border border-line bg-card p-3'
 export const list = 'divide-y divide-line rounded-xl border border-line bg-card'
-export const run = (p: Promise<unknown>) => p.catch(e => alert((e as Error).message))
+export const run = (p: Promise<unknown>) => p.catch(e => toast((e as Error).message, 'error'))
 
 export function Pick({ label, value, set, options }: { label: string; value: string; set: (v: string) => void; options: [string, string][] }) {
   return <label className="block text-sm text-muted">{label}

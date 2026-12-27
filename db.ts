@@ -7,7 +7,8 @@ export const db = new Dexie('cpa-logbook') as Dexie & {
   attachments: EntityTable<T.Attachment,'id'>; conceptNotes: EntityTable<T.ConceptNote,'id'>
   conceptCheckpoints: EntityTable<T.ConceptCheckpoint,'id'>; learningGaps: EntityTable<T.LearningGap,'id'>
   reviewRecords: EntityTable<T.ReviewRecord,'id'>; practiceSessions: EntityTable<T.PracticeSession,'id'>
-  practiceAttempts: EntityTable<T.PracticeAttempt,'id'>; tags: EntityTable<T.Tag,'id'>
+  practiceAttempts: EntityTable<T.PracticeAttempt,'id'>
+  autoBackups: EntityTable<T.AutoBackup,'id'>; schedules: EntityTable<T.SavedSchedule,'id'>; tags: EntityTable<T.Tag,'id'>
   errorCategories: EntityTable<T.ErrorCategory,'id'>; settings: EntityTable<T.Setting,'key'>
 }
 // Schema changes: add version(2).stores(...).upgrade(...). Never edit version 1 or delete the database.
@@ -19,6 +20,8 @@ db.version(1).stores({
   reviewRecords: 'id, problemId, localDate', practiceSessions: 'id, createdAt',
   practiceAttempts: 'id, sessionId, problemId', tags: 'id, &name', errorCategories: 'id, &name', settings: 'key',
 })
+// Version 2 only adds stores; version 1 data is left as it is.
+db.version(2).stores({ autoBackups: 'id, createdAt', schedules: 'id, problemId' })
 db.on('populate', tx => {
   tx.table('subjects').bulkAdd(defaultSubjects)
   tx.table('errorCategories').bulkAdd(defaultErrorCategories)

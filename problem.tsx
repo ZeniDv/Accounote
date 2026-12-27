@@ -7,6 +7,8 @@ import { addAttachment, createProblem, deleteProblem, removeAttachment, storageN
 import type { AttemptStatus, Problem } from './types'
 import { alt, Area, AttachmentImage, box, btn, Pick, run, Section } from './ui'
 import { useLive } from './useLive'
+import { setGuard, useGuard } from './guard'
+import { toast } from './toast'
 import { ProblemLinks } from './study'
 
 const blank = { topicId: '', title: '', question: '', myAnswer: '', myExplanation: '', correctAnswer: '', correctExplanation: '',
@@ -15,15 +17,15 @@ type Form = typeof blank
 const KEY = 'cpa-draft'
 const readDraft = (): Partial<Form> => { try { return JSON.parse(localStorage.getItem(KEY) ?? '{}') } catch { return {} } }
 
-async function content(f: Form) {
+async function content(f: Form, withTags = true) {
   const { status, tags, ...rest } = f
   const tagIds: string[] = []
-  for (const name of [...new Set(tags.split(',').map(t => t.trim()).filter(Boolean))]) {
+  for (const name of withTags ? [...new Set(tags.split(',').map(t => t.trim()).filter(Boolean))] : []) {
     let tag = await db.tags.where('name').equals(name).first()
     if (!tag) { tag = { id: newId(), name }; await db.tags.add(tag) }
     tagIds.push(tag.id)
   }
-  return { ...rest, tagIds, errorCategoryId: f.errorCategoryId || undefined,
+  return { ...rest, ...(withTags && { tagIds }), errorCategoryId: f.errorCategoryId || undefined,
     difficulty: (f.difficulty || undefined) as Problem['difficulty'], confidence: (f.confidence || undefined) as Problem['confidence'] }
 }
 
@@ -35,9 +37,23 @@ export function ProblemForm({ id, topicId }: { id?: string; topicId?: string }) 
   const meta = useLive(async () => ({ subjects: await db.subjects.orderBy('order').toArray(), topics: await db.topics.toArray(), errors: await db.errorCategories.toArray() })).data
   const saver = useMemo(() => createAutosaver<Form>(async v => {
     if (!v.question.trim()) throw new Error('empty')
-    await updateProblem(id!, await content(v), v.status === 'unattempted' ? undefined : v.status as AttemptStatus)
-    if (v.status !== 'unattempted') setTried(true)
+    await updateProblem(id!, await content(v, false))
   }, setState), [id])
+  const tagText = useRef<string>()  // set only when tags were edited
+  const commitTags = async () => {
+    const text = tagText.current
+    if (!id || text === undefined) return
+    tagText.current = undefined
+    const { tagIds } = await content({ ...blank, tags: text })
+    await updateProblem(id, { tagIds })
+  }
+  const done = () => run((async () => {
+    if (!f!.question.trim()) throw new Error('Enter the question.')
+    if (!f!.topicId) throw new Error('Choose a topic.')
+    saver.schedule(f!); await saver.flush(); await commitTags()
+    if (!tried && f!.status !== 'unattempted') await updateProblem(id!, {}, f!.status as AttemptStatus)
+    setGuard(null); toast('Problem saved.'); location.hash = `problem/${id}`
+  })())
   useEffect(() => {
     if (id) run(db.problems.get(id).then(async p => {
       if (!p) return
@@ -49,11 +65,14 @@ export function ProblemForm({ id, topicId }: { id?: string; topicId?: string }) 
     }))
     const hide = () => { saver.flush() }
     document.addEventListener('visibilitychange', hide)
-    return () => { document.removeEventListener('visibilitychange', hide); saver.flush() }
+    return () => { document.removeEventListener('visibilitychange', hide); saver.flush(); run(commitTags()) }
   }, [id, saver])
+  useGuard(!id || !f ? null : !f.question.trim() || !f.topicId || state === 'error' ? 'Some changes are not saved. Leave anyway?'
+    : !tried && f.status !== 'unattempted' ? 'Your attempt is not recorded until you tap Done. Leave anyway?' : null)
   if (!f || !meta) return null
   const set = (k: keyof Form) => (v: string) => {
     const next = { ...f, [k]: v }; setF(next)
+    if (k === 'tags') tagText.current = v
     if (id) saver.schedule(next)
     else try { localStorage.setItem(KEY, JSON.stringify(next)) } catch { /* draft only */ }
   }
@@ -63,11 +82,11 @@ export function ProblemForm({ id, topicId }: { id?: string; topicId?: string }) 
     busy.current = true
     run(content(f).then(c => createProblem(c, f.status as AttemptStatus)).then(newProblem => {
       try { localStorage.removeItem(KEY) } catch { /* draft only */ }
-      location.hash = `problem/${newProblem}`
+      toast('Problem saved.'); location.hash = `problem/${newProblem}`
     }).finally(() => { busy.current = false }))
   }
   const text = (label: string, k: keyof Form) => <label className="block text-sm text-muted">{label}
-    <input className={box + ' text-ink'} value={f[k]} onChange={e => set(k)(e.target.value)} /></label>
+    <input className={box + ' text-ink'} value={f[k]} onChange={e => set(k)(e.target.value)} onBlur={k === 'tags' ? () => run(commitTags()) : undefined} /></label>
   const area = (label: string, k: keyof Form, bare?: boolean) => <Area label={label} value={f[k]} set={set(k)} bare={bare} />
   const pills = (label: string, k: keyof Form, options: [string, string][]) => <div><p className="text-sm text-muted">{label}</p><div className="flex flex-wrap gap-2">
     {options.map(([v, t]) => <button type="button" key={v} aria-pressed={f[k] === v} className={`rounded-full border px-3 py-2 text-sm ${f[k] === v ? 'border-indigo-500 bg-indigo-500 text-white' : 'border-line'}`} onClick={() => set(k)(f[k] === v ? '' : v)}>{t}</button>)}</div></div>
@@ -79,6 +98,7 @@ export function ProblemForm({ id, topicId }: { id?: string; topicId?: string }) 
     {!meta.topics.length && <p className="text-muted">Create a topic first: Library, pick a subject, Add topic.</p>}
     <Pick label="Subject and topic (required)" value={f.topicId} set={set('topicId')} options={[['', 'Choose'], ...meta.topics.map(t => [t.id, `${subjectOf(t.id)}: ${t.name}`] as [string, string])]} />
     {area('Original question (required)', 'question', true)}
+    {id && !tried && <p className="text-sm text-muted">Your attempt is recorded only when you tap Done.</p>}
     {!tried && <Pick label="Your attempt" value={f.status} set={set('status')} options={[['unattempted', 'Unattempted'], ['incorrect', 'Incorrect'], ['correct', 'Correct on my own'], ['assisted', 'Correct with help']]} />}
     {area('My answer', 'myAnswer')}{area('My explanation', 'myExplanation')}{area('Correct answer', 'correctAnswer')}{area('Correct explanation', 'correctExplanation')}
     {pills('Error classification', 'errorCategoryId', meta.errors.map(e => [e.id, e.name] as [string, string]))}
@@ -88,7 +108,7 @@ export function ProblemForm({ id, topicId }: { id?: string; topicId?: string }) 
       <Pick label="Confidence" value={f.confidence} set={set('confidence')} options={levels(['Low', 'Medium', 'High'])} />
       {text('Source', 'source')}{text('Tags, separated by commas', 'tags')}{area('Personal takeaway', 'takeaway')}
     </div></details>
-    {id ? <button className={btn + ' w-full'} onClick={() => saver.flush().then(() => { location.hash = `problem/${id}` })}>Done</button>
+    {id ? <button className={btn + ' w-full'} onClick={done}>Done</button>
       : <><div className="grid grid-cols-2 gap-3"><button className={alt} onClick={() => history.back()}>Save Draft</button><button className={btn} onClick={save}>Save & Schedule Review</button></div>
         <p className="text-sm text-muted">A draft stays on this phone until you schedule it. Add screenshots after scheduling.</p></>}
   </div>
@@ -120,6 +140,6 @@ export function ProblemPage({ id }: { id: string }) {
     <ProblemLinks p={p} />
     <Section title="Practice attempts">{data.tries.map(t => <p key={t.id} className="whitespace-pre-wrap">{new Date(t.createdAt).toLocaleDateString()}: {t.skipped ? 'skipped' : t.rating}{t.answer && `\n${t.answer}`}</p>)}</Section>
     <Section title="Review history">{data.history.length ? data.history.map(h => <p key={h.id}>{h.localDate}: {h.rating}</p>) : <p className="text-muted">No reviews yet.</p>}</Section>
-    <button className={alt + ' text-rose-500'} onClick={() => { if (confirm('Delete this problem, its images and its history?')) run(deleteProblem(id).then(() => { location.hash = `topic/${p.topicId}` })) }}>Delete problem</button>
+    <button className={alt + ' text-rose-500'} onClick={() => { if (confirm('Delete this problem, its images and its history?')) run(deleteProblem(id).then(() => { toast('Problem deleted.'); location.hash = `topic/${p.topicId}` })) }}>Delete problem</button>
   </div>
 }

@@ -25,7 +25,7 @@ export function updateProblem(id: string, patch: Partial<Content>, firstAttempt?
     const p = await db.problems.get(id)
     if (!p) throw new Error('Problem not found.')
     const topic = patch.topicId ? await db.topics.get(patch.topicId) : undefined
-    if (patch.topicId && !topic) throw new Error('Choose a topic.')
+    if (patch.topicId !== undefined && !topic) throw new Error('Choose a topic.')
     await db.problems.update(id, { ...patch, ...(topic && { subjectId: topic.subjectId }),
       ...(firstAttempt && p.totalAttempts === 0 && initialSchedule(firstAttempt, localDate())), updatedAt: new Date().toISOString() })
   })

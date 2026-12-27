@@ -5,6 +5,7 @@ export interface Filters {
 }
 export type Sort = 'newest'|'oldest'|'updated'|'difficulty'|'due'|'alphabetical'
 const rank = { Easy: 1, Medium: 2, Hard: 3 }
+export const matches = (text: string, query: string) => query.toLowerCase().split(/\s+/).filter(Boolean).every(w => text.toLowerCase().includes(w))
 /** names: id -> name, for topics, concepts and tags */
 export function searchProblems(list: Problem[], f: Filters, sort: Sort, names: Map<string,string>): Problem[] {
   const words = (f.text ?? '').toLowerCase().split(/\s+/).filter(Boolean)

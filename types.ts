@@ -1,0 +1,30 @@
+export type AttemptStatus = 'unattempted' | 'incorrect' | 'correct' | 'assisted'
+export type MasteryStatus = 'Unattempted' | 'Learning' | 'Needs Review' | 'Mastered'
+export type Rating = 'independent' | 'assisted' | 'wrong' | 'dont-understand'
+export type Understanding = 'Not Started' | 'Partially Understood' | 'Understood' | 'Needs Clarification'
+export type GapStatus = 'Not Started' | 'Learning' | 'Resolved'
+interface Base { id: string; createdAt: string; updatedAt: string }
+export interface Subject extends Base { code: string; name: string; order: number }
+export interface Topic extends Base { subjectId: string; name: string; description: string }
+export interface Problem extends Base {
+  subjectId: string; topicId: string; title: string; question: string
+  myAnswer: string; myExplanation: string; correctAnswer: string; correctExplanation: string
+  errorCategoryId?: string; difficulty?: 'Easy' | 'Medium' | 'Hard'; confidence?: 'Low' | 'Medium' | 'High'
+  source: string; takeaway: string; tagIds: string[]; conceptIds: string[]; favorite: boolean
+  attemptStatus: AttemptStatus; masteryStatus: MasteryStatus
+  streak: number; intervalIndex: number; nextReviewDate: string; lastReviewDate?: string // YYYY-MM-DD, local
+  totalAttempts: number; independentSuccesses: number; assistedSuccesses: number; incorrectAttempts: number
+}
+export interface Attachment extends Base { problemId: string; blob: Blob; mimeType: string; size: number; width: number; height: number }
+export interface ConceptNote extends Base { subjectId: string; topicId: string; name: string }
+export interface ConceptCheckpoint extends Base { conceptId: string; number: number; answer: string; status: Understanding }
+export interface LearningGap extends Base {
+  subjectId: string; topicId: string; concept: string; unclear: string; missingPiece: string; studyNext: string
+  problemId?: string; conceptId?: string; status: GapStatus
+}
+export interface ReviewRecord { id: string; problemId: string; rating: Rating; reviewedAt: string; localDate: string; countedTowardMastery: boolean; nextReviewDate: string }
+export interface PracticeSession extends Base { problemIds: string[]; finishedAt?: string }
+export interface PracticeAttempt { id: string; sessionId: string; problemId: string; answer: string; rating?: Rating; skipped: boolean; createdAt: string }
+export interface Tag { id: string; name: string }
+export interface ErrorCategory { id: string; name: string }
+export interface Setting { key: 'theme' | 'examDate'; value: string }

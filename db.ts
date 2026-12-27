@@ -1,0 +1,25 @@
+import Dexie, { type EntityTable } from 'dexie'
+import type * as T from '../types'
+import { defaultErrorCategories, defaultSubjects } from './seed'
+
+export const db = new Dexie('cpa-logbook') as Dexie & {
+  subjects: EntityTable<T.Subject,'id'>; topics: EntityTable<T.Topic,'id'>; problems: EntityTable<T.Problem,'id'>
+  attachments: EntityTable<T.Attachment,'id'>; conceptNotes: EntityTable<T.ConceptNote,'id'>
+  conceptCheckpoints: EntityTable<T.ConceptCheckpoint,'id'>; learningGaps: EntityTable<T.LearningGap,'id'>
+  reviewRecords: EntityTable<T.ReviewRecord,'id'>; practiceSessions: EntityTable<T.PracticeSession,'id'>
+  practiceAttempts: EntityTable<T.PracticeAttempt,'id'>; tags: EntityTable<T.Tag,'id'>
+  errorCategories: EntityTable<T.ErrorCategory,'id'>; settings: EntityTable<T.Setting,'key'>
+}
+// Schema changes: add version(2).stores(...).upgrade(...). Never edit version 1 or delete the database.
+db.version(1).stores({
+  subjects: 'id, order', topics: 'id, subjectId',
+  problems: 'id, subjectId, topicId, attemptStatus, masteryStatus, nextReviewDate, createdAt, updatedAt, *tagIds, *conceptIds',
+  attachments: 'id, problemId', conceptNotes: 'id, subjectId, topicId',
+  conceptCheckpoints: 'id, conceptId, &[conceptId+number]', learningGaps: 'id, subjectId, topicId, problemId, conceptId, status',
+  reviewRecords: 'id, problemId, localDate', practiceSessions: 'id, createdAt',
+  practiceAttempts: 'id, sessionId, problemId', tags: 'id, &name', errorCategories: 'id, &name', settings: 'key',
+})
+db.on('populate', tx => {
+  tx.table('subjects').bulkAdd(defaultSubjects)
+  tx.table('errorCategories').bulkAdd(defaultErrorCategories)
+})

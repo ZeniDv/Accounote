@@ -6,6 +6,10 @@ import { useLive } from './useLive'
 import type { Problem } from './types'
 
 export const btn = 'rounded-xl bg-indigo-500 hover:bg-indigo-600 px-4 py-3 font-semibold text-white disabled:opacity-50'
+export function Row({ icon: Icon, title, subtitle, end }: { icon: any; title: string; subtitle?: string; end?: ReactNode }) {
+  return <span className="flex items-center gap-3 p-4"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-500/15 text-indigo-400"><Icon size={18} /></span>
+    <span className="flex-1"><span className="block">{title}</span>{subtitle && <span className="block text-xs text-muted">{subtitle}</span>}</span>{end}</span>
+}
 export const card = 'rounded-xl border border-line bg-card p-4'
 export function Stat({ label, value, note, tone = '' }: { label: string; value: number; note?: string; tone?: string }) {
   return <div className={card}><p className="text-sm text-muted">{label}</p><p className={'text-3xl font-bold ' + tone}>{value}</p>{note && <p className="text-xs text-muted">{note}</p>}</div>

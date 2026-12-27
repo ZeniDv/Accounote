@@ -23,6 +23,8 @@ export async function downloadBackup() {
 export async function restoreData(data: Data) {
   const attachments: Row[] = data.attachments.map(({ bytes, ...a }) => ({ ...a, blob: new Blob([bytes], { type: a.mimeType }) }))
   await db.transaction('rw', db.tables, async () => {
+    const seen = await db.settings.get('lastSeenAppVersion') // belongs to this install, not the backup
     for (const t of TABLES) { await db.table(t).clear(); await db.table(t).bulkAdd(t === 'attachments' ? attachments : data[t]) }
+    if (seen) await db.settings.put(seen)
   })
 }

@@ -22,6 +22,9 @@ db.version(1).stores({
 })
 // Version 2 only adds stores; version 1 data is left as it is.
 db.version(2).stores({ autoBackups: 'id, createdAt', schedules: 'id, problemId' })
+// Let a newer tab upgrade the database instead of being blocked by this one.
+db.on('versionchange', () => { db.close(); dispatchEvent(new Event('db-stale')) })
+db.on('blocked', () => { dispatchEvent(new Event('db-blocked')) })
 db.on('populate', tx => {
   tx.table('subjects').bulkAdd(defaultSubjects)
   tx.table('errorCategories').bulkAdd(defaultErrorCategories)

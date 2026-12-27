@@ -27,6 +27,6 @@ export interface PracticeSession extends Base { problemIds: string[]; finishedAt
 export interface PracticeAttempt { id: string; sessionId: string; problemId: string; answer: string; rating?: Rating; skipped: boolean; createdAt: string }
 export interface Tag { id: string; name: string }
 export interface ErrorCategory { id: string; name: string }
-export interface Setting { key: 'theme' | 'examDate' | 'examLabel' | 'lastBackup' | 'autoSchedule' | 'autoKeep'; value: string }
+export interface Setting { key: 'theme' | 'examDate' | 'examLabel' | 'lastBackup' | 'autoSchedule' | 'autoKeep' | 'tutorialSeen' | 'checklist' | 'lastSeenAppVersion'; value: string }
 export interface AutoBackup { id: string; createdAt: string; size: number; sha256: string; data: Uint8Array }
 export interface SavedSchedule extends Base { problemId?: string; name: string; inputs: Record<string, string>; rows: Record<string, string | number>[] }

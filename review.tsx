@@ -78,6 +78,7 @@ export function Review({ start }: { start?: string }) {
       <p>Topics to revisit: {sum.weakTopicIds.map(t => topics?.find(x => x.id === t)?.name).join(', ') || 'none from this session'}</p></div>}
     <p>{due?.length ?? 0} due today or overdue.</p>
     {!!due?.length && <button className={btn} onClick={() => { setQueue(due as string[]); setI(0); setDone([]) }}>Start review</button>}
+    {!due?.length && <p className="text-sm text-muted">Tip: use Practice mode to keep going without changing early due dates.</p>}
     <p><a className={alt} href="#practice">Practice mode</a></p>
   </div>
 }

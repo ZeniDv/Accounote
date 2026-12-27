@@ -21,6 +21,7 @@ export function Progress({ today }: { today: string }) {
   const chart = (title: string, items: { label: string; n: number }[]) => <Section title={title}><div className={card + ' space-y-3'}>
     {items.map(i => <Bar key={i.label} label={i.label} value={i.n} max={Math.max(1, ...items.map(x => x.n))} text={String(i.n)} />)}</div></Section>
   return <div className="space-y-4">
+    {!ps.length && <p className="text-muted">Nothing to measure yet. <a className="text-indigo-400" href="#log">Log your first problem.</a></p>}
     <div className="grid grid-cols-2 gap-3">
       <Stat label="Saved" value={ps.length} note={`${count(p => p.totalAttempts > 0)} attempted`} />
       <Stat label="Mastered" value={mastered} tone="text-emerald-500" />

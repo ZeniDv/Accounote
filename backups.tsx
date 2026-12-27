@@ -5,7 +5,7 @@ import { downloadBackup, restoreData, saveFile } from './backupDb'
 import { db } from './db'
 import { toast } from './toast'
 import type { AutoBackup, Setting } from './types'
-import { alt, btn, card, Pick } from './ui'
+import { alt, btn, Pick } from './ui'
 import { useLive } from './useLive'
 
 const labels: [keyof Data, string][] = [['problems', 'Problems'], ['attachments', 'Images'], ['topics', 'Topics'], ['conceptNotes', 'Concept notes'], ['learningGaps', 'Learning gaps'], ['reviewRecords', 'Review records'], ['practiceAttempts', 'Practice attempts'], ['schedules', 'Schedules']]
@@ -21,15 +21,22 @@ export function Backups() {
   const set = (key: Setting['key']) => (value: string) => work(async () => { await db.settings.put({ key, value }); if (await runAutoBackup()) toast('Automatic backup saved.') })
   const when = (s: AutoBackup) => new Date(s.createdAt).toLocaleString()
   return <>
-    {preview && <div className={card + ' space-y-2 border-amber-500'} role="alertdialog" aria-label="Restore preview">
+    {preview && <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/60 p-4"><div className="surface max-h-full w-full max-w-md space-y-2 overflow-y-auto p-4" role="alertdialog" aria-label="Restore preview">
       <p className="font-bold">Restore preview: {preview.from}</p>
       <table className="w-full text-sm"><thead><tr className="text-muted"><th className="text-left">Records</th><th>Now</th><th>After</th></tr></thead>
         <tbody>{labels.map(([t, name]) => <tr key={t}><td>{name}</td><td className="text-center">{d.now[t]}</td><td className="text-center">{preview.data[t].length}</td></tr>)}</tbody></table>
       <p className="text-sm">Restoring replaces everything now in the app, including settings. A safety snapshot of the current data is saved first.</p>
       <div className="flex gap-2"><button className={btn} disabled={busy} onClick={() => work(async () => {
         await takeSnapshot(false); await restoreData(preview.data); setPreview(undefined); toast('Restore complete.') })}>Restore</button>
-        <button className={alt} onClick={() => setPreview(undefined)}>Cancel</button></div></div>}
-    <div className={card + ' space-y-3'}><h3 className="font-semibold">Automatic local backups</h3>
+        <button className={alt} onClick={() => setPreview(undefined)}>Cancel</button></div></div></div>}
+    <div className="space-y-3 p-4">
+      <button className={btn + ' w-full'} disabled={busy} onClick={() => work(async () => { await downloadBackup(); toast('Backup created. Check your Downloads.') })}>Download Backup (ZIP)</button>
+      <p className={'text-sm ' + (d.last ? 'text-emerald-500' : 'text-amber-500')}>● {d.last ? `Last backup: ${d.last}` : 'No backup downloaded yet'}</p>
+      <label className={alt + ' block cursor-pointer py-3 text-center font-semibold'}>Restore from Backup<input type="file" accept=".zip" disabled={busy} className="sr-only" onChange={e => {
+        const f = e.target.files?.[0]; e.target.value = ''
+        if (f) work(async () => { setPreview({ data: await readBackup(await f.arrayBuffer()), from: f.name }) }) }} /></label>
+    </div>
+    <details><summary className="cursor-pointer p-4 font-semibold">Local restore points ({d.snapshots.length})</summary><div className="space-y-3 px-4 pb-4">
       <Pick label="Schedule" value={d.schedule} set={set('autoSchedule')} options={[['manual', 'Manual'], ['daily', 'Daily'], ['weekly', 'Weekly']]} />
       <Pick label="Snapshots to keep" value={d.keep} set={set('autoKeep')} options={[['3', '3'], ['4', '4'], ['5', '5']]} />
       <p className="text-xs text-muted">These run only while the app is open, when one is due. They are stored in this browser, use storage space, and are lost if you clear site data, so also download a ZIP and keep it off this phone.</p>
@@ -41,13 +48,6 @@ export function Backups() {
           <button className={alt} disabled={busy} onClick={() => work(async () => setPreview({ data: await verifySnapshot(s), from: when(s) }))}>Preview restore</button>
           <button className={alt} onClick={() => saveFile(s.data, `accounote-snapshot-${s.createdAt.slice(0, 10)}.zip`)}>Download</button>
           <button className={alt + ' text-rose-500'} onClick={() => { if (confirm('Delete this snapshot?')) work(() => db.autoBackups.delete(s.id)) }}>Delete</button></div></div>)}
-    </div>
-    <div className={card + ' space-y-3'}><h3 className="font-semibold">ZIP export and restore</h3>
-      <p className="text-muted">Last download: {d.last ?? 'Never'}</p>
-      <button className={btn + ' w-full'} disabled={busy} onClick={() => work(async () => { await downloadBackup(); toast('Backup created. Check your Downloads.') })}>Download Backup (ZIP)</button>
-      <label className="block">Restore from ZIP<input type="file" accept=".zip" disabled={busy} className="block w-full" onChange={e => {
-        const f = e.target.files?.[0]; e.target.value = ''
-        if (f) work(async () => { setPreview({ data: await readBackup(await f.arrayBuffer()), from: f.name }); scrollTo(0, 0) }) }} /></label>
-    </div>
+    </div></details>
   </>
 }

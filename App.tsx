@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { BookOpen, ChartColumn, House, Plus, RotateCcw, Settings } from 'lucide-react'
-import { useRegisterSW } from 'virtual:pwa-register/react'
+import { Updater } from './update'
+import { Health } from './health'
+import { WhatsNew } from './whatsnew'
 import { db } from './db'
 import { localDate } from './dates'
 import { useLive } from './useLive'
@@ -12,6 +14,8 @@ import { ProblemForm, ProblemPage } from './problem'
 import { ConceptPage, Concepts, GapPage } from './study'
 import { Practice, Review } from './review'
 import { AmortizePage } from './amortize'
+import { HelpPage } from './help'
+import { Checklist, Tutorial } from './onboarding'
 import { PrintPage } from './print'
 import { Progress } from './progress'
 import { SettingsPage } from './settings'
@@ -22,7 +26,6 @@ const read = () => location.hash.slice(1) || 'home'
 export default function App() {
   const [page, setPage] = useState(read)
   const [today, setToday] = useState(localDate)
-  const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW()
   useEffect(() => {
     const onHash = () => setPage(read())
     addEventListener('hashchange', onHash)
@@ -48,7 +51,7 @@ export default function App() {
       {id === 'review' && due > 0 && <span className="absolute top-0 right-4 md:right-2 rounded-full bg-rose-600 text-white text-xs px-1.5">{due}</span>}
     </a>
   )
-  const title = ({ log: 'Log New Problem', edit: 'Edit Problem', problem: 'Problem', subject: 'Subject', topic: 'Topic', settings: 'Settings', concepts: 'Concept Library', concept: 'Concept', gap: 'Learning gap', practice: 'Practice', amortize: 'Amortization Tool', print: 'Print' } as Record<string, string>)[route] ?? nav.find(n => n[0] === route)?.[1] ?? 'Home'
+  const title = ({ log: 'Log New Problem', edit: 'Edit Problem', problem: 'Problem', subject: 'Subject', topic: 'Topic', settings: 'Settings', concepts: 'Concept Library', concept: 'Concept', gap: 'Learning gap', practice: 'Practice', amortize: 'Amortization Tool', print: 'Print', help: 'Help Center' } as Record<string, string>)[route] ?? nav.find(n => n[0] === route)?.[1] ?? 'Home'
 
   return (
     <div className="min-h-dvh md:flex">
@@ -63,6 +66,7 @@ export default function App() {
         </header>
         {failed && <p role="alert" className="text-rose-500">Your data could not be opened. Do not clear site data. {failed}</p>}
         {route === 'home' && <p className="mb-4 text-muted">Your mistakes. Your progress. Your mastery.</p>}
+        {route === 'home' && <div className="mb-3"><Checklist /></div>}
         {route === 'home' && <Dashboard today={today} />}
         {route === 'library' && <Library />}
         {route === 'subject' && <SubjectPage key={arg} id={arg} />}
@@ -77,14 +81,17 @@ export default function App() {
         {route === 'gap' && <GapPage key={arg} id={arg} />}
         {route === 'amortize' && <AmortizePage key={arg} problemId={arg} />}
         {route === 'print' && <PrintPage key={arg} scope={arg} />}
+        {route === 'help' && <HelpPage />}
         {route === 'progress' && <Progress today={today} />}
         {route === 'settings' && <SettingsPage theme={theme ?? 'dark'} />}
       </main>
-      {route !== 'log' && route !== 'edit' && route !== 'print' && <a href="#log" className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-6 flex gap-2 rounded-full bg-indigo-600 px-5 py-3 font-semibold text-white shadow-lg"><Plus />Log Problem</a>}
+      {route !== 'log' && route !== 'edit' && route !== 'print' && route !== 'settings' && <a href="#log" className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-6 flex gap-2 rounded-full bg-indigo-600 px-5 py-3 font-semibold text-white shadow-lg"><Plus />Log Problem</a>}
       <nav className="md:hidden fixed inset-x-0 bottom-0 flex border-t border-line bg-card pb-[env(safe-area-inset-bottom)]">{nav.map(link)}</nav>
       <Toaster />
-      {needRefresh && <div role="status" className="fixed inset-x-4 top-4 z-10 flex items-center justify-between rounded-lg border border-line bg-card p-3">
-        A new version is ready.<button className="font-semibold text-indigo-400" onClick={() => updateServiceWorker(true)}>Update now</button></div>}
+      <Tutorial />
+      <Updater />
+      <Health />
+      <WhatsNew />
     </div>
   )
 }

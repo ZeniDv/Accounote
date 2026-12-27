@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 // Imported by main.tsx before App, so this listener runs ahead of the router's.
 let warning: string | null = null
 let reverting = false
+export const getGuard = () => warning
 export const setGuard = (message: string | null) => { warning = message }
 addEventListener('hashchange', e => {
   if (reverting) { reverting = false; e.stopImmediatePropagation(); return }

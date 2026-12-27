@@ -1,0 +1,11 @@
+/** Add one entry at the top for each release, and bump "version" in package.json. */
+export const releases: { version: string; items: string[] }[] = [
+  { version: '1.3.0', items: ['Updates now let you choose Update Now, Later or Backup First.', 'Check for updates from Settings.', 'A cleaner Settings screen with error categories and restore points tucked away.'] },
+  { version: '1.2.0', items: ['CPA Logbook became Accounote.', 'Amortization Tool, automatic local backups, printing and CSV export.', 'Exam trap notes, related problems, Help Center, demo data and optional PIN lock.'] },
+]
+const newer = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true }) > 0
+/** Releases to announce once. Fresh installs see none; existing users without a stored version see the current one. */
+export function releasesToShow(lastSeen: string | undefined, current: string, existingUser: boolean) {
+  if (!lastSeen) return existingUser ? releases.filter(r => r.version === current) : []
+  return releases.filter(r => newer(r.version, lastSeen) && !newer(r.version, current))
+}

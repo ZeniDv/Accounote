@@ -33,6 +33,7 @@ export function Concepts({ scope }: { scope?: string }) {
       <button className={btn} disabled={!topic} onClick={() => { const n = prompt('Concept name'); if (n) run(createConcept(topic, n).then(id => { location.hash = `concept/${id}` })) }}>New concept</button>
       <button className={btn} disabled={!topic} onClick={() => run(createGap(topic).then(id => { location.hash = `gap/${id}` }))}>New gap</button>
     </div>
+    {!d.notes.filter(here).length && !d.gaps.filter(here).length && <p className="text-muted">Choose a topic above to start a concept note or record a learning gap.</p>}
     <Section title="Concept notes">{d.notes.filter(here).map(c => <a key={c.id} className={box + ' block'} href={`#concept/${c.id}`}>{c.name}</a>)}</Section>
     <Section title="Learning gaps">{d.gaps.filter(here).map(g => <a key={g.id} className={box + ' block'} href={`#gap/${g.id}`}>{g.missingPiece || g.unclear || g.concept || 'Untitled gap'}<span className="block text-sm text-muted">{g.status}</span></a>)}</Section>
   </div>

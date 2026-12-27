@@ -1,15 +1,16 @@
-# CPA Logbook — Batch 1 (foundation)
+# CPA Logbook — Batches 1 and 2
 
 ## Status
 Working in code: six default subjects, database (version 1), navigation, due badge, theme toggle, update prompt, PWA config.
-Not built yet: problem entry, review, progress, backup. **Do not rely on it for real study data until backup exists (Batch 5).**
+Batch 2 adds services in src/services and src/lib (no screens yet).
+Not built yet: problem entry screens, review, progress, backup. **Do not rely on it for real study data until backup exists (Batch 5).**
 
 ## Deploy from an Android phone (no computer)
 1. In Chrome, create a public GitHub repository with a README. (Free GitHub Pages needs public. Your code is public; study data stays on your phone.)
 2. Repo Settings > Pages > Source: **GitHub Actions**.
 3. Repo > Code > Codespaces > create one (uses your free monthly allowance). Turn on "Desktop site" if cramped.
 4. Upload the ZIP (long-press the file list > Upload), then in the terminal:
-   `unzip -o cpa-logbook-batch1.zip && rm cpa-logbook-batch1.zip && git add -A && git commit -m "Batch 1" && git push`
+   `unzip -o cpa-logbook-batch2.zip && rm cpa-logbook-batch2.zip && git add -A && git commit -m "Batch 2" && git push`
 5. Open the Actions tab. A green check means tests and build passed. A red cross: copy the error log and send it back.
 6. Open the Pages link, then Chrome menu > Add to Home screen / Install app.
 
@@ -31,3 +32,4 @@ Other: tests/foundation.test.ts, .github/workflows/deploy.yml, public/icon-*.png
 - Assisted resets the streak; a Mastered problem drops to Learning.
 - Same-day retry after a miss is recorded but does not count toward mastery.
 - Early correct practice counts for accuracy only; wrong or assisted still applies.
+- A correct same-day retry moves the problem to tomorrow, with no streak.

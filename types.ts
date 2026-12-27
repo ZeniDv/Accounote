@@ -12,7 +12,7 @@ export interface Problem extends Base {
   errorCategoryId?: string; difficulty?: 'Easy' | 'Medium' | 'Hard'; confidence?: 'Low' | 'Medium' | 'High'
   source: string; takeaway: string; tagIds: string[]; conceptIds: string[]; favorite: boolean
   attemptStatus: AttemptStatus; masteryStatus: MasteryStatus
-  streak: number; intervalIndex: number; nextReviewDate: string; lastReviewDate?: string // YYYY-MM-DD, local
+  streak: number; intervalIndex: number; nextReviewDate: string; lastReviewDate?: string; lastMissDate?: string // YYYY-MM-DD, local
   totalAttempts: number; independentSuccesses: number; assistedSuccesses: number; incorrectAttempts: number
 }
 export interface Attachment extends Base { problemId: string; blob: Blob; mimeType: string; size: number; width: number; height: number }

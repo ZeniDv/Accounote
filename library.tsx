@@ -1,14 +1,15 @@
 import { useState } from 'react'
+import { ChevronRight, Pencil } from 'lucide-react'
 import { db } from './db'
 import { localDate } from './dates'
 import { searchProblems, type Filters, type Sort } from './search'
 import { addSubject, addTopic, deleteTopic, editSubject, editTopic } from './subjects'
 import type { Subject } from './types'
-import { alt, box, btn, list, Pick, Problems, run } from './ui'
+import { alt, Bar, box, btn, card, Pick, Problems, run } from './ui'
 import { useLive } from './useLive'
 
 export function Library() {
-  const data = useLive(async () => ({ subjects: await db.subjects.orderBy('order').toArray(), problems: await db.problems.toArray(), topics: await db.topics.toArray(), tags: await db.tags.toArray(), errors: await db.errorCategories.toArray(), concepts: await db.conceptNotes.toArray() })).data
+  const data = useLive(async () => ({ subjects: await db.subjects.orderBy('order').toArray(), problems: await db.problems.toArray(), topics: await db.topics.toArray(), tags: await db.tags.toArray(), errors: await db.errorCategories.toArray(), concepts: await db.conceptNotes.toArray(), gaps: await db.learningGaps.toArray() })).data
   const [f, setF] = useState<Filters>({})
   const [sort, setSort] = useState<Sort>('newest')
   if (!data) return null
@@ -22,7 +23,7 @@ export function Library() {
     run(s ? editSubject(s.id, code, name) : addSubject(code, name))
   }
   return <div className="space-y-4">
-    <input className={box} placeholder="Search all problems" value={f.text ?? ''} onChange={e => set('text')(e.target.value)} />
+    <input className={box} placeholder="Search problems, topics, concepts..." value={f.text ?? ''} onChange={e => set('text')(e.target.value)} />
     <details><summary>Filter and sort</summary>
       <div className="grid grid-cols-2 gap-2 pt-2">
         <Pick label="Subject" value={f.subjectId ?? ''} set={set('subjectId')} options={[['', 'All'], ...data.subjects.map(s => [s.id, s.code] as [string, string])]} />
@@ -36,12 +37,23 @@ export function Library() {
         <button className={alt} onClick={() => setF({ ...f, dueBy: f.dueBy ? undefined : localDate() })}>{f.dueBy ? 'Showing due only' : 'Show due only'}</button>
         <button className={alt} onClick={() => setF({ ...f, favorite: f.favorite ? undefined : true })}>{f.favorite ? 'Showing favorites' : 'Show favorites'}</button>
       </div></details>
-    <a className={alt + ' inline-block'} href="#concepts">Concept Library and learning gaps</a>
+    <a className="flex items-center gap-3 rounded-xl border border-indigo-500 bg-card p-4" href="#concepts">
+      <span className="flex-1"><strong className="block">Concept Library and Learning Gaps</strong><span className="text-sm text-muted">{data.concepts.length} concepts tracked</span></span>
+      {data.gaps.some(g => g.status !== 'Resolved') && <span className="rounded-full bg-rose-500 px-2 text-xs text-white">{data.gaps.filter(g => g.status !== 'Resolved').length} active gaps</span>}<ChevronRight /></a>
     {active ? <Problems items={searchProblems(data.problems, f, sort, names)} empty="Nothing matches. Clear a filter." /> : <>
-      <ul className={list}>{data.subjects.map(s => <li key={s.id} className="flex items-center gap-2 p-3">
-        <a className="flex-1" href={`#subject/${s.id}`}><strong>{s.code}</strong><span className="block text-sm text-muted">{data.problems.filter(p => p.subjectId === s.id).length} problems</span></a>
-        <button className={alt} onClick={() => edit(s)}>Rename</button></li>)}</ul>
-      <button className={btn} onClick={() => edit()}>Add subject</button></>}
+      <div className="space-y-3">{data.subjects.map(s => {
+        const mine = data.problems.filter(p => p.subjectId === s.id)
+        const due = mine.filter(p => p.nextReviewDate <= localDate()).length
+        const done = mine.filter(p => p.masteryStatus === 'Mastered').length
+        return <div key={s.id} className={card + ' space-y-3'}>
+          <div className="flex items-start gap-2">
+            <a className="flex-1" href={`#subject/${s.id}`}><span className="rounded-full bg-indigo-500 px-3 py-1 text-sm font-bold text-white">{s.code}</span><span className="mt-2 block">{s.name}</span></a>
+            <button aria-label={`Rename ${s.code}`} className="p-2 text-muted" onClick={() => edit(s)}><Pencil size={16} /></button>
+            <span className="text-right text-xs"><span className="block rounded-full border border-line px-2 py-1">{mine.length} problems</span>{due > 0 && <span className="mt-1 block text-rose-500">{due} due</span>}</span>
+          </div>
+          <Bar label="Mastery" value={done} max={mine.length} text={`${mine.length ? Math.round((done / mine.length) * 100) : 0}% mastered`} color="bg-emerald-500" />
+        </div> })}</div>
+      <button className={btn + ' w-full'} onClick={() => edit()}>+ Add custom subject</button></>}
   </div>
 }
 export function SubjectPage({ id }: { id: string }) {

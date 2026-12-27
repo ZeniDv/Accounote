@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowLeft } from 'lucide-react'
 import { createAutosaver, type SaveState } from './autosave'
 import { db } from './db'
 import { newId } from './id'
@@ -67,24 +68,29 @@ export function ProblemForm({ id, topicId }: { id?: string; topicId?: string }) 
   }
   const text = (label: string, k: keyof Form) => <label className="block text-sm text-muted">{label}
     <input className={box + ' text-ink'} value={f[k]} onChange={e => set(k)(e.target.value)} /></label>
-  const area = (label: string, k: keyof Form) => <Area label={label} value={f[k]} set={set(k)} />
+  const area = (label: string, k: keyof Form, bare?: boolean) => <Area label={label} value={f[k]} set={set(k)} bare={bare} />
+  const pills = (label: string, k: keyof Form, options: [string, string][]) => <div><p className="text-sm text-muted">{label}</p><div className="flex flex-wrap gap-2">
+    {options.map(([v, t]) => <button type="button" key={v} aria-pressed={f[k] === v} className={`rounded-full border px-3 py-2 text-sm ${f[k] === v ? 'border-indigo-500 bg-indigo-500 text-white' : 'border-line'}`} onClick={() => set(k)(f[k] === v ? '' : v)}>{t}</button>)}</div></div>
   const levels = (v: string[]): [string, string][] => [['', 'Not set'], ...v.map(x => [x, x] as [string, string])]
+  const status = state === 'error' ? 'Not saved' : state === 'saving' ? 'Saving…' : id ? (state === 'saved' ? 'Autosaved' : 'Autosave on') : 'Draft autosaved'
   return <div className="space-y-3">
+    <div className="flex items-center justify-between"><button className={alt + ' flex gap-1'} onClick={() => history.back()}><ArrowLeft size={18} />Back</button>
+      <span role="status" className="rounded-full border border-line px-3 py-1 text-sm">{status}</span></div>
     {!meta.topics.length && <p className="text-muted">Create a topic first: Library, pick a subject, Add topic.</p>}
     <Pick label="Subject and topic (required)" value={f.topicId} set={set('topicId')} options={[['', 'Choose'], ...meta.topics.map(t => [t.id, `${subjectOf(t.id)}: ${t.name}`] as [string, string])]} />
-    {area('Original question (required)', 'question')}
+    {area('Original question (required)', 'question', true)}
     {!tried && <Pick label="Your attempt" value={f.status} set={set('status')} options={[['unattempted', 'Unattempted'], ['incorrect', 'Incorrect'], ['correct', 'Correct on my own'], ['assisted', 'Correct with help']]} />}
     {area('My answer', 'myAnswer')}{area('My explanation', 'myExplanation')}{area('Correct answer', 'correctAnswer')}{area('Correct explanation', 'correctExplanation')}
+    {pills('Error classification', 'errorCategoryId', meta.errors.map(e => [e.id, e.name] as [string, string]))}
+    {pills('Difficulty', 'difficulty', [['Easy', 'Easy'], ['Medium', 'Medium'], ['Hard', 'Hard']])}
     <details><summary>More details</summary><div className="space-y-3 pt-2">
       {text('Title', 'title')}
-      <Pick label="Error type" value={f.errorCategoryId} set={set('errorCategoryId')} options={[['', 'Not set'], ...meta.errors.map(e => [e.id, e.name] as [string, string])]} />
-      <Pick label="Difficulty" value={f.difficulty} set={set('difficulty')} options={levels(['Easy', 'Medium', 'Hard'])} />
       <Pick label="Confidence" value={f.confidence} set={set('confidence')} options={levels(['Low', 'Medium', 'High'])} />
       {text('Source', 'source')}{text('Tags, separated by commas', 'tags')}{area('Personal takeaway', 'takeaway')}
     </div></details>
-    {id ? <><p role="status" className="text-muted">{state === 'error' ? 'Not saved. Check that the question is filled in.' : state === 'saving' ? 'Saving…' : 'Changes save automatically.'}</p>
-      <button className={btn} onClick={() => saver.flush().then(() => { location.hash = `problem/${id}` })}>Done</button></>
-      : <><button className={btn} onClick={save}>Save problem</button><p className="text-sm text-muted">Add screenshots after saving.</p></>}
+    {id ? <button className={btn + ' w-full'} onClick={() => saver.flush().then(() => { location.hash = `problem/${id}` })}>Done</button>
+      : <><div className="grid grid-cols-2 gap-3"><button className={alt} onClick={() => history.back()}>Save Draft</button><button className={btn} onClick={save}>Save & Schedule Review</button></div>
+        <p className="text-sm text-muted">A draft stays on this phone until you schedule it. Add screenshots after scheduling.</p></>}
   </div>
 }
 
@@ -98,7 +104,7 @@ export function ProblemPage({ id }: { id: string }) {
   useEffect(() => { storageNearlyFull().then(setFull) }, [data?.images.length])
   if (!data?.p) return <p className="text-muted">Problem not available.</p>
   const p = data.p
-  const show = (title: string, value: string) => value && <Section title={title}><p className={box + ' whitespace-pre-wrap break-words'}>{value}</p></Section>
+  const show = (title: string, value: string) => value && <Section title={title}><p className={box + ' whitespace-pre-wrap break-words' + (title === 'Question' ? '' : ' font-mono text-sm')}>{value}</p></Section>
   return <div className="space-y-4">
     <p className="text-muted">{p.masteryStatus}, {p.attemptStatus}, next review {p.nextReviewDate}{data.error ? `, ${data.error}` : ''}</p>
     <div className="flex gap-2"><a className={btn} href={`#edit/${id}`}>Edit</a>

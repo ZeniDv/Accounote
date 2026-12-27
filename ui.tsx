@@ -4,7 +4,15 @@ import { db } from './db'
 import { useLive } from './useLive'
 import type { Problem } from './types'
 
-export const btn = 'rounded-lg bg-indigo-600 px-4 py-3 font-semibold text-white'
+export const btn = 'rounded-xl bg-indigo-500 hover:bg-indigo-600 px-4 py-3 font-semibold text-white disabled:opacity-50'
+export const card = 'rounded-xl border border-line bg-card p-4'
+export function Stat({ label, value, note, tone = '' }: { label: string; value: number; note?: string; tone?: string }) {
+  return <div className={card}><p className="text-sm text-muted">{label}</p><p className={'text-3xl font-bold ' + tone}>{value}</p>{note && <p className="text-xs text-muted">{note}</p>}</div>
+}
+export function Bar({ label, value, max, text, color = 'bg-indigo-500' }: { label: string; value: number; max: number; text: string; color?: string }) {
+  return <div><div className="mb-1 flex justify-between gap-2 text-sm"><span>{label}</span><span className="shrink-0 text-muted">{text}</span></div>
+    <div className="h-2 rounded-full bg-line"><div className={'h-2 rounded-full ' + color} style={{ width: `${max ? (value / max) * 100 : 0}%` }} /></div></div>
+}
 export const alt = 'rounded-lg border border-line px-3 py-2 text-sm'
 export const box = 'w-full rounded-lg border border-line bg-card p-3'
 export const list = 'divide-y divide-line rounded-xl border border-line bg-card'
@@ -16,7 +24,7 @@ export function Pick({ label, value, set, options }: { label: string; value: str
       {options.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
     </select></label>
 }
-export function Area({ label, value, set }: { label: string; value: string; set: (v: string) => void }) {
+export function Area({ label, value, set, bare }: { label: string; value: string; set: (v: string) => void; bare?: boolean }) {
   const ref = useRef<HTMLTextAreaElement>(null)
   const [mono, setMono] = useState(false)
   const insert = (t: string) => {
@@ -25,11 +33,11 @@ export function Area({ label, value, set }: { label: string; value: string; set:
   }
   return <div>
     <span className="text-sm text-muted">{label}</span>
-    <div className="my-1 flex flex-wrap gap-1">
+    {!bare && <div className="my-1 flex flex-wrap gap-1">
       {['Dr. ', 'Cr. ', '₱', '÷', '×', '\n──────────\n'].map(t =>
-        <button type="button" key={t} className={alt} onClick={() => insert(t)}>{t.includes('─') ? 'Total line' : t.trim()}</button>)}
-      <button type="button" className={alt} aria-pressed={mono} onClick={() => setMono(!mono)}>{mono ? 'Normal text' : 'Monospace'}</button>
-    </div>
+        <button type="button" key={t} className={alt} onClick={() => insert(t)}>{t.includes('─') ? '───' : t.trim()}</button>)}
+      <button type="button" className={alt} aria-pressed={mono} onClick={() => setMono(!mono)}>Mono{mono ? ' ✓' : ''}</button>
+    </div>}
     <textarea ref={ref} aria-label={label} rows={4} className={box + (mono ? ' font-mono text-sm' : '')} value={value} onChange={e => set(e.target.value)} />
   </div>
 }

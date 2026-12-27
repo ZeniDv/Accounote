@@ -11,7 +11,7 @@ export async function downloadBackup() {
   const link = Object.assign(document.createElement('a'), { href: url, download: `cpa-logbook-backup-${localDate()}-${Date.now()}.zip` })
   document.body.append(link); link.click(); link.remove()
   setTimeout(() => URL.revokeObjectURL(url), 60000)
-  await db.settings.put({ key: 'lastBackup', value: localDate() })
+  await db.settings.put({ key: 'lastBackup', value: `${localDate()} ${new Date().toTimeString().slice(0, 5)}` })
 }
 /** Replaces everything in one transaction, so a failure keeps the current data. */
 export async function restoreData(data: Data) {

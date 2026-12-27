@@ -39,7 +39,7 @@ export default function App() {
       {id === 'review' && due > 0 && <span className="absolute top-0 right-4 md:right-2 rounded-full bg-rose-600 text-white text-xs px-1.5">{due}</span>}
     </a>
   )
-  const title = ({ log: 'Log problem', edit: 'Edit problem', problem: 'Problem', subject: 'Subject', topic: 'Topic', settings: 'Settings', concepts: 'Concept Library', concept: 'Concept', gap: 'Learning gap', practice: 'Practice' } as Record<string, string>)[route] ?? nav.find(n => n[0] === route)?.[1] ?? 'Home'
+  const title = ({ log: 'Log New Problem', edit: 'Edit Problem', problem: 'Problem', subject: 'Subject', topic: 'Topic', settings: 'Settings', concepts: 'Concept Library', concept: 'Concept', gap: 'Learning gap', practice: 'Practice' } as Record<string, string>)[route] ?? nav.find(n => n[0] === route)?.[1] ?? 'Home'
 
   return (
     <div className="min-h-dvh md:flex">
@@ -60,7 +60,7 @@ export default function App() {
         {route === 'problem' && <ProblemPage key={arg} id={arg} />}
         {route === 'log' && <ProblemForm key={page} topicId={arg} />}
         {route === 'edit' && <ProblemForm key={arg} id={arg} />}
-        {route === 'review' && <Review />}
+        {route === 'review' && <Review key={page} start={arg} />}
         {route === 'practice' && <Practice />}
         {route === 'concepts' && <Concepts key={arg} scope={arg} />}
         {route === 'concept' && <ConceptPage key={arg} id={arg} />}

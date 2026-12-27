@@ -1,6 +1,7 @@
 @tailwind base; @tailwind components; @tailwind utilities;
 :root{--bg:#0F172A;--card:#1E293B;--line:#334155;--ink:#F1F5F9;--muted:#94A3B8;color-scheme:dark}
-:root.light{--bg:#F8FAFC;--card:#FFFFFF;--line:#CBD5E1;--ink:#0F172A;--muted:#475569;color-scheme:light}
-body{background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;font-variant-numeric:tabular-nums}
+:root.light{--bg:#F8FAFC;--card:#FFFFFF;--line:#E2E8F0;--ink:#0F172A;--muted:#475569;color-scheme:light}
+body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 /* accountant's double rule under page totals and titles */
 .ruled{border-bottom:4px double var(--line);padding-bottom:.5rem}
+.font-mono,textarea.font-mono{font-family:'JetBrains Mono',ui-monospace,monospace}

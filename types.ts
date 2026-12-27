@@ -27,4 +27,4 @@ export interface PracticeSession extends Base { problemIds: string[]; finishedAt
 export interface PracticeAttempt { id: string; sessionId: string; problemId: string; answer: string; rating?: Rating; skipped: boolean; createdAt: string }
 export interface Tag { id: string; name: string }
 export interface ErrorCategory { id: string; name: string }
-export interface Setting { key: 'theme' | 'examDate' | 'lastBackup'; value: string }
+export interface Setting { key: 'theme' | 'examDate' | 'examLabel' | 'lastBackup'; value: string }

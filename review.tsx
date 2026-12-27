@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createGap } from './concepts'
 import { db } from './db'
 import { localDate } from './dates'
@@ -6,10 +6,12 @@ import { buildSet, summarize, type Kind } from './practice'
 import { recordReview } from './problems'
 import { finishSession, recordAttempt, startSession } from './session'
 import type { Problem, Rating } from './types'
-import { alt, Area, AttachmentImage, box, btn, Pick, run, Section } from './ui'
+import { alt, Area, AttachmentImage, box, btn, card, Pick, run, Section } from './ui'
 import { useLive } from './useLive'
 
-const ratings: [Rating, string][] = [['independent', 'Got it right independently'], ['assisted', 'Got it right but needed help'], ['wrong', 'Got it wrong'], ['dont-understand', "Still don't understand"]]
+const ratings: [Rating, string, string, string][] = [
+  ['independent', 'Got it independently', '+1 streak', 'border-emerald-500 text-emerald-500'], ['assisted', 'Needed help', 'reset to 1 day', 'border-amber-500 text-amber-500'],
+  ['wrong', 'Got it wrong', 'due today', 'border-rose-500 text-rose-500'], ['dont-understand', "Don't understand", 'due today + learning gap', 'border-rose-500 text-rose-500']]
 
 /** Saved answers are not rendered at all until revealed. */
 function Card({ id, practice, onDone }: { id: string; practice?: boolean; onDone: (rating: Rating | undefined, answer: string) => Promise<unknown> }) {
@@ -23,30 +25,35 @@ function Card({ id, practice, onDone }: { id: string; practice?: boolean; onDone
   if (!d) return <p className="text-muted">Loading problem…</p>
   const { p } = d
   const done = (r?: Rating) => { setBusy(true); run(onDone(r, answer)).finally(() => setBusy(false)) }
-  const show = (title: string, v: string) => v && <Section title={title}><p className={box + ' whitespace-pre-wrap break-words'}>{v}</p></Section>
+  const show = (title: string, v: string) => v && <Section title={title}><p className={box + ' whitespace-pre-wrap break-words' + (title === 'Question' ? '' : ' font-mono text-sm')}>{v}</p></Section>
   return <div className="space-y-3">
-    <p className="text-sm text-muted">{d.subject?.code}, {d.topic?.name}, {p.difficulty ?? 'no difficulty'}, {p.totalAttempts} attempts</p>
+    <p><span className="rounded-full border border-indigo-500 px-3 py-1 text-sm">{d.subject?.code}: {d.topic?.name}</span> <span className="text-sm text-muted">{p.difficulty}, {p.totalAttempts} attempts</span></p>
     {show('Question', p.question)}
-    {d.images.length > 0 && <details><summary>Attachments ({d.images.length})</summary>{d.images.map(a => <AttachmentImage key={a.id} blob={a.blob} />)}</details>}
+    {d.images.length > 0 && <details><summary>View Screenshot ({d.images.length})</summary>{d.images.map(a => <AttachmentImage key={a.id} blob={a.blob} />)}</details>}
     {practice && <Area label="My answer for this attempt" value={answer} set={setAnswer} />}
     {!shown ? <><button className={btn + ' w-full'} onClick={() => setShown(true)}>Reveal Solution</button>
       <button className={alt} disabled={busy} onClick={() => done()}>Skip</button></> : <>
       {show('Correct answer', p.correctAnswer)}{show('Correct explanation', p.correctExplanation)}{show('Previous takeaway', p.takeaway)}
       {!p.correctAnswer && !p.correctExplanation && <p className="text-muted">No solution saved yet.</p>}
-      <div className="grid gap-2">{ratings.map(([r, label]) => <button key={r} disabled={busy} className={alt + ' py-3'} onClick={() => done(r)}>{label}</button>)}</div></>}
+      <div className="grid gap-3">{ratings.map(([r, label, badge, tone]) => <button key={r} disabled={busy} className={card + ' flex w-full items-center justify-between gap-2 text-left ' + tone} onClick={() => done(r)}>
+        <span className="font-semibold">{label}</span><span className="text-xs">{r === 'independent' && (p.nextReviewDate > localDate() || p.lastMissDate === localDate()) ? 'no streak yet' : badge}</span></button>)}</div></>}
   </div>
 }
 
-export function Review() {
+export function Review({ start }: { start?: string }) {
   const [queue, setQueue] = useState<string[]>()
   const [i, setI] = useState(0)
   const [stuck, setStuck] = useState<Problem>()
   const due = useLive(() => db.problems.where('nextReviewDate').belowOrEqual(localDate()).primaryKeys()).data
+  useEffect(() => {
+    if (!start || queue) return
+    run(db.problems.where('nextReviewDate').belowOrEqual(localDate()).toArray().then(ps => setQueue(ps.filter(p => start === 'start' || p.topicId === start).map(p => p.id))))
+  }, [start])
   const next = () => { setStuck(undefined); setI(i + 1) }
   if (stuck) return <div className="space-y-3"><p>Recorded. Pin down what is missing?</p>
     <button className={btn} onClick={() => run(createGap(stuck.topicId, { problemId: stuck.id }).then(g => { location.hash = `gap/${g}` }))}>Create learning gap</button>{' '}
     <a className={alt} href={`#problem/${stuck.id}`}>Link an existing one</a>{' '}<button className={alt} onClick={next}>Continue</button></div>
-  if (queue && i < queue.length) return <><p className="text-muted">{i + 1} of {queue.length}</p>
+  if (queue && i < queue.length) return <><p className="mb-3 font-bold">PROBLEM {i + 1} OF {queue.length}</p>
     <Card key={queue[i] + i} id={queue[i]} onDone={async r => {
       if (r) await recordReview(queue[i], r)
       if (r === 'dont-understand') setStuck(await db.problems.get(queue[i]))
@@ -69,7 +76,7 @@ export function Practice() {
   const [i, setI] = useState(0)
   const attempts = useLive(async () => s ? db.practiceAttempts.where('sessionId').equals(s.id).toArray() : [], [s?.id]).data
   if (!d) return null
-  if (s && i < s.ids.length) return <><p className="text-muted">{i + 1} of {s.ids.length}</p>
+  if (s && i < s.ids.length) return <><p className="mb-3 font-bold">PROBLEM {i + 1} OF {s.ids.length}</p>
     <Card key={s.ids[i]} id={s.ids[i]} practice onDone={async (r, answer) => {
       await recordAttempt(s.id, s.ids[i], answer, r)
       if (i + 1 === s.ids.length) await finishSession(s.id)

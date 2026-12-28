@@ -4,7 +4,7 @@ import { toolNames, viewSaved, warnings } from './calc'
 import { downloadCsv } from './csv'
 import { localDate } from './dates'
 import { db } from './db'
-import { blankDraft, draftFrom, readDraft, writeDraft, type Draft } from './drafts'
+import { blankDraft, draftFrom, openSaved, readDraft, writeDraft, type Draft } from './drafts'
 import { explainAmortization } from './explain'
 import { newId } from './id'
 import { CalcTable, LearnView, SavedList } from './saved'
@@ -31,7 +31,7 @@ export function AmortizePage({ arg }: { arg?: string }) {
   let result: Result | undefined, problem = ''
   if (f.amount.trim() && f.years.trim()) { try { result = amortize(f) } catch (e) { problem = (e as Error).message } }
   const field = (label: string, k: keyof Inputs, type = 'text') => <label className="block text-sm text-muted">{label}
-    <input type={type} inputMode={type === 'text' ? 'decimal' : undefined} className={box + ' text-ink'} value={f[k]} onChange={e => set(k)(e.target.value)} /></label>
+    <input type={type} inputMode={type === 'text' ? 'decimal' : undefined} className={box + ' text-ink'} value={f[k] ?? ''} onChange={e => set(k)(e.target.value)} /></label>
   const table = result && { columns: headers(f.kind), rows: result.rows.map(cells) }
   const explanation = result && explainAmortization(f, result)
   const exists = !!d?.saved.some(s => s.id === id)
@@ -50,7 +50,7 @@ export function AmortizePage({ arg }: { arg?: string }) {
   })())
   const open = (s: SavedSchedule) => {
     const tool = viewSaved(s).tool
-    if (!isKind(tool)) return
+    if (!isKind(tool)) { openSaved(s); return }
     update(draftFrom(s, tool)); scrollTo(0, 0)
     if (!arg || isKind(arg)) location.hash = `amortize/${tool}`
   }
@@ -66,12 +66,14 @@ export function AmortizePage({ arg }: { arg?: string }) {
       {field(f.kind === 'loan' ? 'Principal or face amount' : f.kind === 'bond' ? 'Face amount' : 'Lease payment per period', 'amount')}
       {f.kind !== 'lease' && field('Stated annual rate (%)', 'stated')}
       {field(f.kind === 'lease' ? 'Discount rate, annual (%)' : f.kind === 'bond' ? 'Market annual rate (%)' : 'Market annual rate (%), blank if same', 'market')}
+      {f.kind === 'bond' && field('Issue price (only to solve the yield; leave market rate blank)', 'price' as keyof Inputs)}
       {field('Term in years', 'years')}
       <Pick label="Payment frequency" value={f.perYear} set={set('perYear')} options={[['1', 'Annual'], ['2', 'Semi-annual'], ['4', 'Quarterly'], ['12', 'Monthly']]} />
       {f.kind !== 'bond' && <Pick label="Payment timing" value={f.timing} set={set('timing')} options={[['end', 'End of period (ordinary)'], ['begin', 'Beginning (annuity due)']]} />}
       {f.kind === 'loan' && field('Custom payment per period (optional)', 'payment')}
       {f.kind === 'bond' && <Pick label="Amortization method" value={f.method} set={set('method')} options={[['effective', 'Effective interest'], ['straight', 'Straight-line']]} />}
-      {f.kind === 'lease' && field('Depreciation years (blank means lease term)', 'usefulLife')}
+      {f.kind === 'lease' && <>{field('Depreciation years (blank means lease term)', 'usefulLife')}{field('Initial direct costs (optional)', 'directCosts')}
+        {field('Lease incentives received (optional)', 'incentives')}{field('Guaranteed residual payment expected at end (optional)', 'residual')}</>}
       {field('Start date', 'start', 'date')}
       <Pick label="Rounding" value={f.rounding} set={set('rounding')} options={[['cents', 'Round each period to centavos'], ['unrounded', 'Unrounded, adjust last period']]} />
       <button className={alt} onClick={() => update(blankDraft(f.kind))}>Reset inputs</button>

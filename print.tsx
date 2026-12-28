@@ -10,7 +10,7 @@ const Block = ({ title, text }: { title: string; text?: string }) => text ? <div
 
 function Schedule({ s }: { s: SavedSchedule }) {
   const v = viewSaved(s)
-  return <div><h4 className="font-bold">{s.name}</h4><CalcTable columns={v.columns} rows={v.rows} /></div>
+  return <div><h4 className="font-bold">{s.name}</h4>{s.results?.map(r => <p key={r} className="text-sm">{r}</p>)}<CalcTable columns={v.columns} rows={v.rows} /></div>
 }
 
 /** scope: p-<problem id>, t-<topic id>, s-<subject id> or select */

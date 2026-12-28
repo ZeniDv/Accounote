@@ -19,7 +19,7 @@ export function LearnView({ e }: { e: Explanation }) {
     <Section title="Step by step">{e.steps.map(s => <p key={s} className="break-words">{s}</p>)}</Section>
     <Section title="Answer"><p>{e.answer}</p></Section>
     <Section title="Accounting treatment"><p>{e.treatment}</p></Section>
-    <Section title="Journal entries">{e.entries.map(entry => <div key={entry.title} className={card + ' space-y-2'}><p className="font-bold">{entry.title}</p>
+    <Section title="Journal entries">{!e.entries.length && <p>No journal entry applies. See the accounting treatment above.</p>}{e.entries.map(entry => <div key={entry.title} className={card + ' space-y-2'}><p className="font-bold">{entry.title}</p>
       {entry.lines.map((l, i) => <div key={i} className="font-mono"><div className={'flex justify-between gap-2' + (l.credit ? ' pl-5' : '')}><span>{l.debit ? 'Dr.' : 'Cr.'} {l.account}</span><span className="shrink-0">₱{money(l.debit ?? l.credit ?? 0)}</span></div>
         <p className="font-sans text-muted">{l.why}</p></div>)}</div>)}</Section>
     <Section title="Assumptions and reminders">{e.reminders.map(r => <p key={r}>{r}</p>)}</Section>
@@ -36,7 +36,7 @@ export function SavedList({ items, open }: { items: SavedSchedule[]; open?: (s: 
         <CalcTable columns={v.columns} rows={v.rows} />
         {s.explanation && <details><summary>Learning Mode</summary><div className="pt-2"><LearnView e={s.explanation} /></div></details>}
         <div className="flex flex-wrap gap-2">{open && <button className={alt} onClick={() => open(s)}>Open and edit</button>}
-          <button className={alt} onClick={() => downloadCsv('accounote-calculation.csv', [v.columns, ...v.rows])}>Export CSV</button>
+          {v.rows.length > 0 && <button className={alt} onClick={() => downloadCsv('accounote-calculation.csv', [v.columns, ...v.rows])}>Export CSV</button>}
           <button className={alt + ' text-rose-500'} onClick={() => { if (confirm('Delete this saved calculation?')) run(db.schedules.delete(s.id)) }}>Delete</button></div>
       </div></details> })}</Section>
 }

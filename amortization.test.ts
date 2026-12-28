@@ -16,10 +16,10 @@ test('note with market rate above stated rate is discounted', () => {
   const r = run({ stated: '0', market: '10', payment: '' })
   assert.equal(r.initial, 82895.07)
 })
-test('loan: interest-only custom payment leaves a balloon; too small a payment is refused', () => {
+test('loan: interest-only custom payment leaves a balloon; a small payment is still calculated', () => {
   const r = run({ payment: '10000' })
   assert.equal(r.rows[2].cash, 110000)
-  assert.throws(() => amortize({ ...base, payment: '5000' }), /does not cover/)
+  assert.ok(run({ payment: '5000' }).rows[0].principal < 0)
 })
 test('bond discount, effective interest', () => {
   const r = run({ ...bond, stated: '8', market: '10' })

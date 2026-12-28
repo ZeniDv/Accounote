@@ -21,7 +21,7 @@ export function Dashboard({ today }: { today: string }) {
       {due ? <><p><span className="text-3xl font-bold">{due}</span> due today or overdue</p><a className={btn + ' block text-center'} href="#review/start">Start Review Session →</a></>
         : <><p>Nothing is due. Log a new problem or practice old ones.</p><a className={btn + ' block text-center'} href={ps.length ? '#practice' : '#log'}>{ps.length ? 'Practice' : 'Log your first problem'}</a></>}
     </div>
-    <a className={card + ' block'} href="#amortize"><strong className="block">Amortization Tool</strong><span className="text-sm text-muted">Loans, bonds and lease schedules</span></a>
+    <a className={card + ' block'} href="#tools"><strong className="block">Accounting Tools</strong><span className="text-sm text-muted">Loans, bonds and lease schedules</span></a>
     <div className="grid grid-cols-2 gap-3">
       <Stat label="Total problems" value={ps.length} note={`${count(p => p.totalAttempts > 0)} attempted`} />
       <Stat label="Mastered" value={count(p => p.masteryStatus === 'Mastered')} note="3 consecutive passes" tone="text-emerald-500" />

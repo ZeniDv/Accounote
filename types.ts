@@ -29,4 +29,6 @@ export interface Tag { id: string; name: string }
 export interface ErrorCategory { id: string; name: string }
 export interface Setting { key: 'theme' | 'examDate' | 'examLabel' | 'lastBackup' | 'autoSchedule' | 'autoKeep' | 'tutorialSeen' | 'checklist' | 'lastSeenAppVersion'; value: string }
 export interface AutoBackup { id: string; createdAt: string; size: number; sha256: string; data: Uint8Array }
-export interface SavedSchedule extends Base { problemId?: string; name: string; inputs: Record<string, string>; rows: Record<string, string | number>[] }
+export interface SavedSchedule extends Base { problemId?: string; name: string; inputs: Record<string, string>; rows: Record<string, string | number>[]
+  // Added in v1.4.0; older records do not have these.
+  tool?: string; columns?: string[]; results?: string[]; explanation?: import('./explain').Explanation }

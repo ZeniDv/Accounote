@@ -33,6 +33,7 @@ export function amortize(i: Inputs): Result {
   const stated = lease ? 0 : num(i.stated, 'stated rate') / 100 / m
   const r = i.market.trim() ? num(i.market, lease ? 'discount rate' : 'market rate') / 100 / m : stated
   if (lease && !i.market.trim()) throw new Error('Enter the discount rate.')
+  if (bond && !i.market.trim()) throw new Error('Enter the market rate. Use the stated rate if the bonds are issued at face.')
   const due = !bond && i.timing === 'begin'
   const fix = i.rounding === 'cents' ? round2 : (x: number) => x
   const notes = [`Periods: ${years} years × ${m} = ${n}`, `Periodic effective rate: ${(r * 100).toFixed(6)}%`]
@@ -85,7 +86,6 @@ export function amortize(i: Inputs): Result {
       else {
         const contractInterest = due && k === 1 ? 0 : fix(contract * stated)
         finish = last || payment >= contract + contractInterest - 0.005
-        if (!finish && payment < contractInterest - 0.005) throw new Error('The payment does not cover the interest. Increase it.')
         cash = finish ? fix(contract + contractInterest) : payment
         contract = fix(contract + contractInterest - cash)
       }

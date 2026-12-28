@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { cells, headers, money, type Kind } from './amortization'
+import { viewSaved } from './calc'
+import { CalcTable } from './saved'
 import { db } from './db'
 import type { Problem, SavedSchedule } from './types'
 import { AttachmentImage, btn, card } from './ui'
@@ -8,10 +9,8 @@ import { useLive } from './useLive'
 const Block = ({ title, text }: { title: string; text?: string }) => text ? <div><h4 className="font-bold">{title}</h4><p className="whitespace-pre-wrap break-words font-mono text-sm">{text}</p></div> : null
 
 function Schedule({ s }: { s: SavedSchedule }) {
-  const head = headers(s.inputs.kind as Kind)
-  return <div><h4 className="font-bold">{s.name}</h4><div className="overflow-x-auto"><table className="w-full text-right font-mono text-xs">
-    <thead><tr>{head.map(h => <th key={h} className="border border-line p-1">{h}</th>)}</tr></thead>
-    <tbody>{s.rows.map(r => <tr key={String(r.Period)}>{head.map((h, i) => { const v = r[h]; return <td key={h} className="border border-line p-1">{i > 1 && typeof v === 'number' ? money(v) : v}</td> })}</tr>)}</tbody></table></div></div>
+  const v = viewSaved(s)
+  return <div><h4 className="font-bold">{s.name}</h4><CalcTable columns={v.columns} rows={v.rows} /></div>
 }
 
 /** scope: p-<problem id>, t-<topic id>, s-<subject id> or select */

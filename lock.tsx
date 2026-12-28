@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { checkPin, hasPin } from './pin'
 import { box, btn, card } from './ui'
 
@@ -8,6 +8,8 @@ export function Lock() {
   const [message, setMessage] = useState('')
   const [fails, setFails] = useState(0)
   const [wait, setWait] = useState(false)
+  const cooldown = useRef<ReturnType<typeof setTimeout>>()
+  useEffect(() => () => clearTimeout(cooldown.current), [])
   useEffect(() => {
     let hiddenAt = 0
     const watch = () => { if (document.visibilityState === 'hidden') hiddenAt = Date.now(); else if (hiddenAt && Date.now() - hiddenAt > 60000 && hasPin()) setLocked(true) }
@@ -20,7 +22,7 @@ export function Lock() {
     if (await checkPin(pin)) { setLocked(false); setFails(0); setMessage('') }
     else {
       setFails(fails + 1); setMessage('Wrong PIN.')
-      if (fails >= 4) { setWait(true); setMessage('Too many tries. Wait 30 seconds.'); setTimeout(() => { setWait(false); setFails(0); setMessage('') }, 30000) }
+      if (fails >= 4) { setWait(true); setMessage('Too many tries. Wait 30 seconds.'); cooldown.current = setTimeout(() => { setWait(false); setFails(0); setMessage('') }, 30000) }
     }
     setPin('')
   }

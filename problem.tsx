@@ -41,17 +41,32 @@ export function ProblemForm({ id, topicId }: { id?: string; topicId?: string }) 
     await updateProblem(id!, await content(v, false))
   }, setState), [id])
   const tagText = useRef<string>()  // set only when tags were edited
-  const commitTags = async () => {
-    const text = tagText.current
-    if (!id || text === undefined) return
-    tagText.current = undefined
-    const { tagIds } = await content({ ...blank, tags: text })
-    await updateProblem(id, { tagIds })
+  const tagChain = useRef(Promise.resolve())
+  /** One tag write at a time. A failed write keeps the text so it can be retried. */
+  const commitTags = () => {
+    const job = tagChain.current.then(async () => {
+      const text = tagText.current
+      if (!id || text === undefined) return
+      tagText.current = undefined
+      try { const { tagIds } = await content({ ...blank, tags: text }); await updateProblem(id, { tagIds }) }
+      catch (e) { tagText.current ??= text; throw e }
+    })
+    tagChain.current = job.catch(() => {})
+    return job
+  }
+  /** For leaving the page: save the fields, then the tags, retrying a failed save once. */
+  const flushAll = async () => {
+    await saver.flush()
+    if (saver.hasPending()) await saver.flush()
+    await commitTags()
+    if (saver.hasPending()) toast('Some changes were not saved.', 'error')
   }
   const done = () => run((async () => {
     if (!f!.question.trim()) throw new Error('Enter the question.')
     if (!f!.topicId) throw new Error('Choose a topic.')
-    saver.schedule(f!); await saver.flush(); await commitTags()
+    saver.schedule(f!); await saver.flush()
+    if (saver.hasPending()) throw new Error('Could not save. Try again.')
+    await commitTags()
     if (!tried && f!.status !== 'unattempted') await updateProblem(id!, {}, f!.status as AttemptStatus)
     setGuard(null); toast('Problem saved.'); location.hash = `problem/${id}`
   })())
@@ -64,9 +79,9 @@ export function ProblemForm({ id, topicId }: { id?: string; topicId?: string }) 
       for (const k of Object.keys(blank) as (keyof Form)[]) next[k] = String((p as unknown as Record<string, unknown>)[k] ?? '')
       setF({ ...next, tags, status: p.attemptStatus })
     }))
-    const hide = () => { saver.flush() }
+    const hide = () => { if (document.visibilityState === 'hidden') run(flushAll()) }
     document.addEventListener('visibilitychange', hide)
-    return () => { document.removeEventListener('visibilitychange', hide); saver.flush(); run(commitTags()) }
+    return () => { document.removeEventListener('visibilitychange', hide); run(flushAll()) }
   }, [id, saver])
   useGuard(!id || !f ? null : !f.question.trim() || !f.topicId || state === 'error' ? 'Some changes are not saved. Leave anyway?'
     : !tried && f.status !== 'unattempted' ? 'Your attempt is not recorded until you tap Done. Leave anyway?' : null)

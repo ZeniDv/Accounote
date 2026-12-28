@@ -1,5 +1,6 @@
 /** Add one entry at the top for each release, and bump "version" in package.json. */
 export const releases: { version: string; items: string[] }[] = [
+  { version: '1.3.1', items: ['Safer saving when you leave a problem or concept note, with a message if something could not be saved.', 'Fixed possible errors when picking a learning gap topic and when refreshing an attachment image.', 'Tidied the PIN lock timer.'] },
   { version: '1.3.0', items: ['Updates now let you choose Update Now, Later or Backup First.', 'Check for updates from Settings.', 'A cleaner Settings screen with error categories and restore points tucked away.'] },
   { version: '1.2.0', items: ['CPA Logbook became Accounote.', 'Amortization Tool, automatic local backups, printing and CSV export.', 'Exam trap notes, related problems, Help Center, demo data and optional PIN lock.'] },
 ]

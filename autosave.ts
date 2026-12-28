@@ -11,5 +11,5 @@ export function createAutosaver<T>(save: (v: T) => Promise<unknown>, onState: (s
     })
     return chain
   }
-  return { flush, schedule(v: T) { pending = { v }; clearTimeout(timer); timer = setTimeout(flush, delay) } }
+  return { flush, hasPending: () => !!pending, schedule(v: T) { pending = { v }; clearTimeout(timer); timer = setTimeout(flush, delay) } }
 }

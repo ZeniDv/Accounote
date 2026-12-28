@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createAutosaver, type SaveState } from './autosave'
 import { createConcept, createGap, deleteConcept, linkConcept, renameConcept, saveCheckpoint, unlinkConcept } from './concepts'
 import { db } from './db'
+import { toast } from './toast'
 import type { ConceptCheckpoint, LearningGap, Problem, Understanding } from './types'
 import { alt, Area, box, btn, list, Pick, run, Section } from './ui'
 import { useLive } from './useLive'
@@ -43,12 +44,20 @@ function Checkpoint({ conceptId, index, saved }: { conceptId: string; index: num
   const [v, setV] = useState({ answer: saved?.answer ?? '', status: saved?.status ?? levels[0] })
   const [state, setState] = useState<SaveState>('idle')
   const saver = useMemo(() => createAutosaver<typeof v>(x => saveCheckpoint(conceptId, index + 1, x), setState), [conceptId, index])
+  const edited = useRef(false)
+  // Take a saved value that arrives later, but never over something the person has typed.
+  useEffect(() => { if (saved && !edited.current) setV({ answer: saved.answer, status: saved.status }) }, [saved?.updatedAt])
   useEffect(() => {
-    const hide = () => { saver.flush() }
+    const flushAll = async () => {
+      await saver.flush()
+      if (saver.hasPending()) await saver.flush()
+      if (saver.hasPending()) toast('A concept answer was not saved.', 'error')
+    }
+    const hide = () => { if (document.visibilityState === 'hidden') flushAll() }
     document.addEventListener('visibilitychange', hide)
-    return () => { document.removeEventListener('visibilitychange', hide); saver.flush() }
+    return () => { document.removeEventListener('visibilitychange', hide); flushAll() }
   }, [saver])
-  const change = (next: typeof v) => { setV(next); saver.schedule(next) }
+  const change = (next: typeof v) => { edited.current = true; setV(next); saver.schedule(next) }
   const [title, questions] = framework[index]
   return <details className="rounded-lg border border-line bg-card p-3">
     <summary className="font-bold">{index + 1}. {title} <span className="font-normal text-muted">{v.status}</span></summary>
@@ -90,7 +99,11 @@ export function GapPage({ id }: { id: string }) {
   const field = (label: string, k: 'concept' | 'unclear' | 'missingPiece' | 'studyNext') => <Area label={label} value={g[k]} set={v => change({ [k]: v } as Partial<LearningGap>)} />
   const none: [string, string] = ['', 'None']
   return <div className="space-y-3">
-    <Pick label="Subject and topic" value={g.topicId} set={topicId => change({ topicId, subjectId: d.topics.find(t => t.id === topicId)!.subjectId })}
+    <Pick label="Subject and topic" value={g.topicId} set={topicId => {
+      const topic = d.topics.find(t => t.id === topicId)
+      if (!topic) return toast('That topic is no longer available.', 'error')
+      change({ topicId: topic.id, subjectId: topic.subjectId })
+    }}
       options={d.topics.map(t => [t.id, `${d.subjects.find(s => s.id === t.subjectId)?.code}: ${t.name}`])} />
     {field('Concept', 'concept')}{field("What I don't understand", 'unclear')}{field('Exact missing puzzle piece', 'missingPiece')}{field('What I need to study next', 'studyNext')}
     <Pick label="Related problem" value={g.problemId ?? ''} set={v => change({ problemId: v || undefined })} options={[none, ...d.problems.map(p => [p.id, (p.title || p.question).slice(0, 60)] as [string, string])]} />

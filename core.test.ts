@@ -50,3 +50,11 @@ test('past mastery is remembered after a failure', () => {
   assert.equal(failed.masteryStatus, 'Needs Review')
   assert.equal(buildSet([failed], { kind: 'mastered', count: 5, today: '2027-02-01' }).length, 1)
 })
+test('autosaver reports a failed value as pending until it is saved', async () => {
+  let fail = true
+  const a = createAutosaver<string>(async () => { if (fail) throw 1 })
+  a.schedule('x'); await a.flush()
+  assert.equal(a.hasPending(), true)
+  fail = false; await a.flush()
+  assert.equal(a.hasPending(), false)
+})

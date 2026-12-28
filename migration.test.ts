@@ -39,5 +39,15 @@ test('upgrading version 1 to 2 keeps every record, then restore keeps auto backu
   await restoreData(Object.fromEntries(TABLES.map(t => [t, []])) as any)
   assert.equal(await db.problems.count(), 0)
   assert.equal(await db.autoBackups.count(), 1)
+  const kept = await db.autoBackups.toArray()
+
+  // A backup with different contents replaces the records but still leaves auto backups alone.
+  const other = Object.fromEntries(TABLES.map(t => [t, []])) as any
+  other.subjects = [{ id: 'other', order: 0 }]
+  other.tags = [{ id: 'tg2', name: 'different' }]
+  await restoreData(other)
+  assert.deepEqual(await db.subjects.toArray(), other.subjects)
+  assert.deepEqual(await db.tags.toArray(), other.tags)
+  assert.deepEqual(await db.autoBackups.toArray(), kept)
   db.close()
 })

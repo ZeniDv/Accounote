@@ -49,10 +49,10 @@ export function Area({ label, value, set, bare }: { label: string; value: string
 export function AttachmentImage({ blob }: { blob?: Blob }) {
   const [url, setUrl] = useState('')
   useEffect(() => {
-    if (!blob) return
+    if (!blob) { setUrl(''); return }
     const u = URL.createObjectURL(blob); setUrl(u)
     return () => URL.revokeObjectURL(u)
-  }, [blob?.size, blob?.type])
+  }, [blob])
   return url ? <img src={url} alt="Problem attachment" className="max-w-full rounded-lg" /> : <p className="text-muted">Image unavailable.</p>
 }
 export function Problems({ items, empty = 'No problems yet. Tap Log Problem to add one.' }: { items: Problem[]; empty?: string }) {

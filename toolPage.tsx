@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { depreciationTool } from './depreciation'
+import { cashflowTool } from './cashflow'
+import { FlowEditor } from './flowEditor'
 import { downloadCsv } from './csv'
 import { localDate } from './dates'
 import { db } from './db'
@@ -12,7 +14,7 @@ import { tvmTool } from './tvm'
 import { alt, box, btn, card, Pick, run } from './ui'
 import { useLive } from './useLive'
 
-export const generalTools: Tool[] = [tvmTool, depreciationTool]
+export const generalTools: Tool[] = [tvmTool, depreciationTool, cashflowTool]
 
 export function ToolPage({ id }: { id: string }) {
   const tool = generalTools.find(t => t.id === id)
@@ -44,7 +46,9 @@ function ToolForm({ tool }: { tool: Tool }) {
   return <div className="space-y-4">
     <a className="text-indigo-400" href="#tools">← Accounting Tools</a>
     <div className={card + ' space-y-3'}>
-      {tool.fields.filter(f => !f.show || f.show(v)).map(f => f.options
+      {tool.fields.filter(f => !f.show || f.show(v)).map(f => f.type === 'flows'
+        ? <FlowEditor key={f.key} label={f.label} value={v[f.key]} set={set(f.key)} start={v.start} />
+        : f.options
         ? <Pick key={f.key + f.label} label={f.label} value={v[f.key]} set={set(f.key)} options={f.options} />
         : <label key={f.key} className="block text-sm text-muted">{f.label}<input type={f.type ?? 'text'} inputMode={f.key === 'unitsPerYear' ? 'numeric' : 'decimal'} className={box + ' text-ink'} value={v[f.key]} onChange={e => set(f.key)(e.target.value)} /></label>)}
       <button className={alt} onClick={() => update({ v: { ...tool.defaults }, name: '', target: '', learn })}>Reset inputs</button>

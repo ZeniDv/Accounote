@@ -11,6 +11,7 @@ const tools = [
   { id: 'loan', category: 'Financial Mathematics', name: 'Loan and Note Amortization', about: 'Installments, custom payments, balloons and discounted notes.' },
   { id: 'tvm', category: 'Financial Mathematics', name: 'Present and Future Value', about: 'Single sums and annuities; solve for value, payment, rate or periods.' },
   { id: 'depreciation', category: 'Financial Accounting', name: 'Depreciation', about: 'Straight-line, double-declining, SYD and units, with changes in estimate.' },
+  { id: 'cashflow', category: 'Financial Mathematics', name: 'Irregular Cash Flows', about: 'Uneven payments and dates, rate changes, lump sums; solve for value, payment, rate or payoff date.' },
   { id: 'bond', category: 'Financial Accounting', name: 'Bonds Payable', about: 'Price or yield, premium or discount, and amortization.' },
   { id: 'lease', category: 'Financial Accounting', name: 'Lease Liability', about: 'PFRS 16 present value, schedule and entries.' },
 ]
@@ -21,7 +22,7 @@ export function ToolsPage() {
   return <div className="space-y-4">
     <input aria-label="Search tools" className={box} placeholder="Search tools" value={q} onChange={e => setQ(e.target.value)} />
     {[...new Set(found.map(t => t.category))].map(c => <Section key={c} title={c}><div className="grid gap-3 sm:grid-cols-2">{found.filter(t => t.category === c).map(t =>
-      <a key={t.id} className={card + ' block'} href={['tvm', 'depreciation'].includes(t.id) ? `#tool/${t.id}` : `#amortize/${t.id}`}><strong className="block">{t.name}</strong><span className="text-sm text-muted">{t.about}</span></a>)}</div></Section>)}
+      <a key={t.id} className={card + ' block'} href={['tvm', 'depreciation', 'cashflow'].includes(t.id) ? `#tool/${t.id}` : `#amortize/${t.id}`}><strong className="block">{t.name}</strong><span className="text-sm text-muted">{t.about}</span></a>)}</div></Section>)}
     {!found.length && <p className="text-muted">No tool matches that search.</p>}
     <SavedList items={saved ?? []} open={openSaved} />
   </div>

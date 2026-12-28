@@ -1,18 +1,19 @@
 // Tool-independent view of a saved calculation. No UI or database imports.
 import { headers, type Kind, type Result } from './amortization'
+import { readFlows } from './cashflow'
 import type { SavedSchedule } from './types'
 
-export const toolNames: Record<string, string> = { loan: 'Note or loan amortization', bond: 'Bond amortization', lease: 'Lease liability', tvm: 'Present and future value', depreciation: 'Depreciation' }
+export const toolNames: Record<string, string> = { loan: 'Note or loan amortization', bond: 'Bond amortization', lease: 'Lease liability', tvm: 'Present and future value', depreciation: 'Depreciation', cashflow: 'Irregular cash flows' }
 export const inputLabels: Record<string, string> = { amount: 'Amount', stated: 'Stated rate (%)', market: 'Market or discount rate (%)', years: 'Term (years)', perYear: 'Payments per year',
   timing: 'Payment timing', start: 'Start date', rounding: 'Rounding', method: 'Method', payment: 'Custom payment', usefulLife: 'Depreciation years', price: 'Issue price', directCosts: 'Initial direct costs', incentives: 'Lease incentives', residual: 'Residual value or payment',
   solve: 'Solved for', basis: 'Measured at', pv: 'Present value', fv: 'Future value', pmt: 'Payment', value: 'Annuity value', rate: 'Annual rate (%)', cost: 'Cost', life: 'Useful life',
-  totalUnits: 'Total units', unitsPerYear: 'Units per year', changeYear: 'Change from year', newLife: 'Remaining life', newUnits: 'Remaining units', newResidual: 'New residual value' }
+  totalUnits: 'Total units', unitsPerYear: 'Units per year', changeYear: 'Change from year', newLife: 'Remaining life', newUnits: 'Remaining units', newResidual: 'New residual value', principal: 'Principal', dayCount: 'Day count', flows: 'Cash flows', every: 'Months between payments' }
 /** Works for records saved before v1.4.0, which have no tool or column list. */
 export function viewSaved(s: SavedSchedule) {
   const tool = s.tool ?? s.inputs.kind ?? 'unknown'
   const columns = s.columns ?? (['loan', 'bond', 'lease'].includes(tool) ? headers(tool as Kind) : Object.keys(s.rows[0] ?? {}))
   return { tool, title: toolNames[tool] ?? tool, columns, rows: s.rows.map(r => columns.map(c => r[c] ?? '')),
-    inputs: Object.entries(s.inputs).filter(([k, v]) => k !== 'kind' && v !== '').map(([k, v]) => [inputLabels[k] ?? k, v] as [string, string]) }
+    inputs: Object.entries(s.inputs).filter(([k, v]) => k !== 'kind' && v !== '').map(([k, v]) => [inputLabels[k] ?? k, k === 'flows' ? readFlows(v).map(f => `${f.date} ${f.type}${f.amount ? ` ${f.amount}` : ''}`).join('; ') : v] as [string, string]) }
 }
 export const BALLOON_FACTOR = 1.5
 /** Warnings only: the schedule itself stays as calculated. Bonds repay face separately, so they are not checked. */

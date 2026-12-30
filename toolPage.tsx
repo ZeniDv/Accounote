@@ -2,6 +2,9 @@ import { useState } from 'react'
 import { depreciationTool } from './depreciation'
 import { cashflowTool } from './cashflow'
 import { FlowEditor } from './flowEditor'
+import { bankTool } from './bankrec'
+import { ItemEditor } from './itemEditor'
+import { ratioTool } from './ratios'
 import { downloadCsv } from './csv'
 import { localDate } from './dates'
 import { db } from './db'
@@ -14,7 +17,7 @@ import { tvmTool } from './tvm'
 import { alt, box, btn, card, Pick, run } from './ui'
 import { useLive } from './useLive'
 
-export const generalTools: Tool[] = [tvmTool, depreciationTool, cashflowTool]
+export const generalTools: Tool[] = [tvmTool, depreciationTool, cashflowTool, ratioTool, bankTool]
 
 export function ToolPage({ id }: { id: string }) {
   const tool = generalTools.find(t => t.id === id)
@@ -48,9 +51,10 @@ function ToolForm({ tool }: { tool: Tool }) {
     <div className={card + ' space-y-3'}>
       {tool.fields.filter(f => !f.show || f.show(v)).map(f => f.type === 'flows'
         ? <FlowEditor key={f.key} label={f.label} value={v[f.key]} set={set(f.key)} start={v.start} />
+        : f.type === 'items' ? <ItemEditor key={f.key} label={f.label} value={v[f.key]} set={set(f.key)} />
         : f.options
         ? <Pick key={f.key + f.label} label={f.label} value={v[f.key]} set={set(f.key)} options={f.options} />
-        : <label key={f.key} className="block text-sm text-muted">{f.label}<input type={f.type ?? 'text'} inputMode={f.key === 'unitsPerYear' ? 'numeric' : 'decimal'} className={box + ' text-ink'} value={v[f.key]} onChange={e => set(f.key)(e.target.value)} /></label>)}
+        : <label key={f.key} className="block text-sm text-muted">{f.label}<input type={f.type ?? 'text'} inputMode={f.key === 'unitsPerYear' ? 'numeric' : f.signed ? 'text' : 'decimal'} className={box + ' text-ink'} value={v[f.key]} onChange={e => set(f.key)(e.target.value)} /></label>)}
       <button className={alt} onClick={() => update({ v: { ...tool.defaults }, name: '', target: '', learn })}>Reset inputs</button>
     </div>
     <div className="flex gap-2" role="tablist">{[false, true].map(x => <button key={String(x)} role="tab" aria-selected={learn === x} className={(learn === x ? btn : alt) + ' flex-1'} onClick={() => update({ ...draft, learn: x })}>{x ? 'Learning Mode' : 'Quick Calculate'}</button>)}</div>

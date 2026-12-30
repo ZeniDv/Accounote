@@ -1,5 +1,6 @@
 import type { Inputs, Kind } from './amortization'
 import { localDate } from './dates'
+import type { Line } from './journal'
 import type { SavedSchedule } from './types'
 
 /** Unfinished calculator work, one draft per tool, kept on this device. */
@@ -33,7 +34,25 @@ export function writeToolDraft(tool: string, d: ToolDraft) { try { localStorage.
 export function openSaved(s: SavedSchedule) {
   const tool = s.tool ?? s.inputs.kind ?? ''
   if (tool === 'loan' || tool === 'bond' || tool === 'lease') { writeDraft(draftFrom(s, tool)); location.hash = `amortize/${tool}` }
+  else if (tool === 'journal') {
+    let lines: Line[] = []
+    try { lines = JSON.parse(s.inputs.lines ?? '[]') } catch { /* damaged record */ }
+    writeJournal({ ...readJournal(), mode: 'builder', lines, kind: s.inputs.kind ?? 'Regular', note: s.inputs.note ?? '', name: s.name, id: s.id }); location.hash = 'journal'
+  }
   else if (tool) { writeToolDraft(tool, { v: s.inputs, name: s.name, target: s.problemId ?? '', id: s.id, learn: false }); location.hash = `tool/${tool}` }
   scrollTo(0, 0)
   return tool
 }
+
+export interface JournalDraft { mode: 'guided' | 'builder' | 'practice'; template: string; answers: Record<string, string>; lines: Line[]; kind: string; note: string; name: string; id?: string
+  exercise: string; practice: Line[]; revealed: boolean }
+export function readJournal(): JournalDraft {
+  const two = (): Line[] => [{ account: '', cls: '', side: 'Dr', amount: '' }, { account: '', cls: '', side: 'Cr', amount: '' }]
+  const blank: JournalDraft = { mode: 'guided', template: 'invest', answers: {}, lines: two(), kind: 'Regular', note: '', name: '', exercise: 'e1', practice: two(), revealed: false }
+  try {
+    const d = JSON.parse(localStorage.getItem(key('journal')) ?? 'null')
+    if (d && Array.isArray(d.lines) && Array.isArray(d.practice)) return { ...blank, ...d }
+  } catch { /* start fresh */ }
+  return blank
+}
+export function writeJournal(d: JournalDraft) { try { localStorage.setItem(key('journal'), JSON.stringify(d)) } catch { /* storage unavailable */ } }

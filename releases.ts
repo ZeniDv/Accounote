@@ -1,5 +1,6 @@
 /** Add one entry at the top for each release, and bump "version" in package.json. */
 export const releases: { version: string; items: string[] }[] = [
+  { version: '1.7.0', items: ['Financial ratios with comparative periods.', 'Bank reconciliation with book-side journal entries.', 'Journal entry helper: guided entries, a manual builder and practice exercises.'] },
   { version: '1.6.0', items: ['Irregular cash flow schedules with uneven dates, rate changes, interest-only rows and lump sums.', 'Solve for present value, payment, interest rate or payoff date.'] },
   { version: '1.5.0', items: ['Present and future value tool.', 'Depreciation tool with four methods and changes in estimate.', 'Bond yield to maturity from the issue price.', 'Lease direct costs, incentives and guaranteed residual payments.'] },
   { version: '1.4.0', items: ['New Tools tab with an Accounting Tools hub.', 'Learning Mode for amortization, with formulas, steps and journal entries.', 'Saved calculations update instead of duplicating, and unfinished inputs are kept.', 'Balloon and negative amortization warnings; bonds now require a market rate.'] },

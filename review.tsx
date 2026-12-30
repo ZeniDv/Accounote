@@ -79,7 +79,7 @@ export function Review({ start }: { start?: string }) {
     <p>{due?.length ?? 0} due today or overdue.</p>
     {!!due?.length && <button className={btn} onClick={() => { setQueue(due as string[]); setI(0); setDone([]) }}>Start review</button>}
     {!due?.length && <p className="text-sm text-muted">Tip: use Practice mode to keep going without changing early due dates.</p>}
-    <p><a className={alt} href="#practice">Practice mode</a></p>
+    <p className="flex gap-2"><a className={alt} href="#practice">Practice mode</a><a className={alt} href="#mock">Mock exam</a></p>
   </div>
 }
 

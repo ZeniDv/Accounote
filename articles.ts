@@ -1,4 +1,5 @@
 export const articles: [string, string][] = [
+  ['Photos, AI import and mock exams', 'Add a photo or screenshot when logging a problem and crop out visible answers. In Library, Import from AI gives you a prompt to copy; paste the reply, check each entry, then import. In Review, Mock exam uses problems you missed or left unanswered and does not change your review schedule.'],
   ['Using Accounote offline', 'Open the app once while online, then install it from Settings or the browser menu. After that it works in airplane mode. Your data is stored in this browser on this device and is not synced.'],
   ['Spaced repetition rules', 'Intervals are 1, 3, 7, 14 and 30 days. "Got it right independently" counts toward mastery only when the problem is due and you did not miss it earlier that day. Three in a row means Mastered. "Needed help" resets the streak and schedules tomorrow. "Got it wrong" and "Still don\'t understand" reset the streak and keep it due today.'],
   ['Accounting editor shortcuts', 'The buttons above a text box insert Dr., Cr., ₱, ÷, × or a total line where your cursor is. Mono switches to evenly spaced letters for journal entries and computations.'],

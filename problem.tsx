@@ -7,6 +7,7 @@ import { addAttachment, createProblem, deleteProblem, removeAttachment, setRelat
 import type { AttemptStatus, Problem } from './types'
 import { alt, Area, AttachmentImage, box, btn, Pick, run, Section } from './ui'
 import { useLive } from './useLive'
+import { ImagePicker } from './cropper'
 import { setGuard, useGuard } from './guard'
 import { toast } from './toast'
 import { ProblemLinks } from './study'
@@ -34,6 +35,7 @@ export function ProblemForm({ id, topicId }: { id?: string; topicId?: string }) 
   const [f, setF] = useState<Form | undefined>(id ? undefined : { ...blank, ...readDraft(), ...(topicId && { topicId }) })
   const [state, setState] = useState<SaveState>('idle')
   const [tried, setTried] = useState(false)
+  const [photos, setPhotos] = useState<Blob[]>([])
   const busy = useRef(false)
   const meta = useLive(async () => ({ subjects: await db.subjects.orderBy('order').toArray(), topics: await db.topics.toArray(), errors: await db.errorCategories.toArray() })).data
   const saver = useMemo(() => createAutosaver<Form>(async v => {
@@ -83,7 +85,7 @@ export function ProblemForm({ id, topicId }: { id?: string; topicId?: string }) 
     document.addEventListener('visibilitychange', hide)
     return () => { document.removeEventListener('visibilitychange', hide); run(flushAll()) }
   }, [id, saver])
-  useGuard(!id || !f ? null : !f.question.trim() || !f.topicId || state === 'error' ? 'Some changes are not saved. Leave anyway?'
+  useGuard(!id && photos.length ? 'Your photos are not saved yet. Leave anyway?' : !id || !f ? null : !f.question.trim() || !f.topicId || state === 'error' ? 'Some changes are not saved. Leave anyway?'
     : !tried && f.status !== 'unattempted' ? 'Your attempt is not recorded until you tap Done. Leave anyway?' : null)
   if (!f || !meta) return null
   const set = (k: keyof Form) => (v: string) => {
@@ -96,7 +98,10 @@ export function ProblemForm({ id, topicId }: { id?: string; topicId?: string }) 
   const save = () => {
     if (busy.current) return
     busy.current = true
-    run(content(f).then(c => createProblem(c, f.status as AttemptStatus)).then(newProblem => {
+    run(content({ ...f, question: f.question.trim() || (photos.length ? '(See image)' : '') }).then(c => createProblem(c, f.status as AttemptStatus)).then(async newProblem => {
+      try { for (const photo of photos) await addAttachment(newProblem, photo) }
+      catch (e) { toast(`The problem was saved, but an image was not: ${(e as Error).message}`, 'error') }
+      setGuard(null)
       try { localStorage.removeItem(KEY) } catch { /* draft only */ }
       toast('Problem saved.'); location.hash = `problem/${newProblem}`
     }).finally(() => { busy.current = false }))
@@ -113,7 +118,10 @@ export function ProblemForm({ id, topicId }: { id?: string; topicId?: string }) 
       <span role="status" className="rounded-full border border-line px-3 py-1 text-sm">{status}</span></div>
     {!meta.topics.length && <p className="text-muted">Create a topic first: Library, pick a subject, Add topic.</p>}
     <Pick label="Subject and topic (required)" value={f.topicId} set={set('topicId')} options={[['', 'Choose'], ...meta.topics.map(t => [t.id, `${subjectOf(t.id)}: ${t.name}`] as [string, string])]} />
-    {area('Original question (required)', 'question', true)}
+    {!id && <><ImagePicker add={b => setPhotos(list => [...list, b])} />
+      {photos.map((b, i) => <div key={i}><AttachmentImage blob={b} /><button className={alt} onClick={() => setPhotos(list => list.filter((_, n) => n !== i))}>Remove image</button></div>)}
+      <a className="block text-sm text-indigo-400" href="#import">Or import several from an AI reply</a></>}
+    {area(photos.length ? 'Question text (optional with an image)' : 'Original question (or add an image)', 'question', true)}
     {id && !tried && <p className="text-sm text-muted">Your attempt is recorded only when you tap Done.</p>}
     {!tried && <Pick label="Your attempt" value={f.status} set={set('status')} options={[['unattempted', 'Unattempted'], ['incorrect', 'Incorrect'], ['correct', 'Correct on my own'], ['assisted', 'Correct with help']]} />}
     {area('My answer', 'myAnswer')}{area('My explanation', 'myExplanation')}{area('Correct answer', 'correctAnswer')}{area('Correct explanation', 'correctExplanation')}
@@ -127,7 +135,7 @@ export function ProblemForm({ id, topicId }: { id?: string; topicId?: string }) 
     </div></details>
     {id ? <button className={btn + ' w-full'} onClick={done}>Done</button>
       : <><div className="grid grid-cols-2 gap-3"><button className={alt} onClick={() => history.back()}>Save Draft</button><button className={btn} onClick={save}>Save & Schedule Review</button></div>
-        <p className="text-sm text-muted">A draft stays on this phone until you schedule it. Add screenshots after scheduling.</p></>}
+        <p className="text-sm text-muted">Typed text is kept as a draft. Photos are kept only after you save.</p></>}
   </div>
 }
 
@@ -152,7 +160,7 @@ export function ProblemPage({ id }: { id: string }) {
       {data.images.map(a => <div key={a.id}><AttachmentImage blob={a.blob} />
         <button className={alt} onClick={() => { if (confirm('Remove this image?')) run(removeAttachment(a.id)) }}>Remove image</button></div>)}
       {full && <p className="text-amber-500">Phone storage for this app is over 80% full.</p>}
-      <label className="block">Add screenshot<input type="file" accept="image/*" className="block w-full" onChange={e => { const file = e.target.files?.[0]; if (file) run(addAttachment(id, file)); e.target.value = '' }} /></label>
+      <ImagePicker add={b => run(addAttachment(id, b))} />
     </Section>
     <ProblemLinks p={p} />
     <AttachedSchedules problemId={id} />

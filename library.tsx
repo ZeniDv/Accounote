@@ -46,6 +46,7 @@ export function Library() {
     {(f.text ?? '').trim() && data.concepts.filter(c => matches(c.name + ' ' + (data.topics.find(t => t.id === c.topicId)?.name ?? ''), f.text!)).map(c =>
       <a key={c.id} className={card + ' block'} href={`#concept/${c.id}`}>Concept: {c.name}</a>)}
     <div className="flex flex-wrap gap-2">
+      <a className={alt} href="#import">Import from AI</a>
       <button className={alt} onClick={() => downloadCsv(`accounote-problems-${localDate()}.csv`, problemRows(active ? searchProblems(data.problems, f, sort, names) : data.problems,
         new Map([...data.subjects.map(s => [s.id, s.code] as [string, string]), ...[...data.topics, ...data.errors].map(x => [x.id, x.name] as [string, string])])))}>Export {active ? 'results' : 'all problems'} as CSV</button>
       <a className={alt} href="#print/select">Print selected problems</a></div>

@@ -4,7 +4,7 @@ export function fitWithin(width: number, height: number, max = 1000) {
 }
 export async function compressImage(file: Blob) {
   const img = await createImageBitmap(file)
-  const size = fitWithin(img.width, img.height)
+  const size = fitWithin(img.width, img.height, 1600)
   if (size.width === img.width && /webp|jpeg/.test(file.type) && file.size < 300_000) { img.close(); return { blob: file, ...size } }
   const canvas = Object.assign(document.createElement('canvas'), size)
   const ctx = canvas.getContext('2d')!

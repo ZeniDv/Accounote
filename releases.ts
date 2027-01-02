@@ -1,5 +1,6 @@
 /** Add one entry at the top for each release, and bump "version" in package.json. */
 export const releases: { version: string; items: string[] }[] = [
+  { version: '1.11.0', items: ['AI Prompt Studio with three examination levels: copy, edit, duplicate or restore.'] },
   { version: '1.10.0', items: ['Test Bank Maker: preview, edit, check for duplicates and save test banks.', 'My Test Banks with search, rename, duplicate, download and delete.'] },
   { version: '1.9.0', items: ['Test Bank Maker, first step: check a question file for errors before using it.', 'Storage and backup support for test banks.'] },
   { version: '1.8.0', items: ['Take or upload photos and crop them when logging a problem.', 'Import mistakes from an AI reply, using three ready prompts.', 'Mock exams from your missed and unanswered problems, with their own history.'] },

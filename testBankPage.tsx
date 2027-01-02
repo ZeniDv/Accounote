@@ -71,6 +71,7 @@ export function TestBankPage() {
   const open = (id: string, data: BankData) => run(originalText(id).then(original => { store({ data, original: original ?? JSON.stringify(data, null, 2), bankId: id, changed: false }); scrollTo(0, 0) }))
   return <div className="space-y-4">
     <a className="text-indigo-400" href="#tools">← Accounting Tools</a>
+    <a className={card + ' block'} href="#prompts"><strong className="block">AI Prompt Studio</strong><span className="text-sm text-muted">Copy a Level 1, 2 or 3 prompt for your AI app.</span></a>
     <Section title="Import questions">
       <input aria-label="JSON file" type="file" accept=".json,.txt,application/json" className="block w-full" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) run(f.text().then(editText)) }} />
       <textarea aria-label="Test bank JSON" rows={6} placeholder="Paste the JSON here" className={box + ' font-mono text-xs'} value={text} onChange={e => editText(e.target.value)} />

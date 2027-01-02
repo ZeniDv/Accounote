@@ -20,7 +20,7 @@ const rows: Record<string, object> = {
   tags: { id: 'tg', name: 'n' }, errorCategories: { id: 'e', name: 'n' }, settings: { key: 'theme', value: 'light' },
 }
 
-test('upgrading version 1 to 2 keeps every record, then restore keeps auto backups', async () => {
+test('upgrading version 1 to the current version keeps every record, then restore keeps auto backups', async () => {
   const old = new Dexie('cpa-logbook')
   old.version(1).stores(v1)
   await old.open()
@@ -29,7 +29,7 @@ test('upgrading version 1 to 2 keeps every record, then restore keeps auto backu
 
   const { db } = await import('./db')
   await db.open()
-  assert.equal(db.verno, 2)
+  assert.equal(db.verno, 3)
   for (const [table, row] of Object.entries(rows)) assert.deepEqual(await db.table(table).toArray(), [row], table)
   assert.equal(await db.schedules.count(), 0)
 

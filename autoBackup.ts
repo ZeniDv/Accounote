@@ -31,7 +31,7 @@ export async function runAutoBackup() {
     const last = await db.autoBackups.orderBy('createdAt').last()
     if (!isDue(schedule, last?.createdAt, localDate())) return false
     // An empty app must never push good snapshots out.
-    if (!await db.problems.count() && !await db.conceptNotes.count()) return false
+    if (!await db.problems.count() && !await db.conceptNotes.count() && !await db.testBanks.count()) return false
     await takeSnapshot()
     return true
   } finally { running = false }

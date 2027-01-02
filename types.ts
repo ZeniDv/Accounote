@@ -32,3 +32,6 @@ export interface AutoBackup { id: string; createdAt: string; size: number; sha25
 export interface SavedSchedule extends Base { problemId?: string; name: string; inputs: Record<string, string>; rows: Record<string, string | number>[]
   // Added in v1.4.0; older records do not have these.
   tool?: string; columns?: string[]; results?: string[]; explanation?: import('./explain').Explanation }
+export interface TestBank extends Base { title: string; subject: string; format: number; data: import('./testbank').BankData }
+export interface TestBankSource extends Base { bankId: string; text: string }
+export interface PromptProfile extends Base { name: string; text: string }

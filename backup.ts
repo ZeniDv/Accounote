@@ -1,7 +1,7 @@
 import JSZip from 'jszip'
 
-export const SCHEMA = 2
-export const TABLES = ['subjects','topics','problems','attachments','conceptNotes','conceptCheckpoints','learningGaps','reviewRecords','practiceSessions','practiceAttempts','tags','errorCategories','settings','schedules'] as const
+export const SCHEMA = 3
+export const TABLES = ['subjects','topics','problems','attachments','conceptNotes','conceptCheckpoints','learningGaps','reviewRecords','practiceSessions','practiceAttempts','tags','errorCategories','settings','schedules','testBanks','testBankSources','promptProfiles'] as const
 export type Row = Record<string, any>
 export type Data = Record<(typeof TABLES)[number], Row[]>
 
@@ -41,10 +41,13 @@ export async function readBackup(input: ArrayBuffer | Uint8Array) {
     manifest = JSON.parse(await zip.file('manifest.json')!.async('string'))
   } catch { throw new Error('This file is damaged or is not a Accounote or CPA Logbook backup.') }
   if (manifest?.app !== 'cpa-logbook') throw new Error('This is not a Accounote or CPA Logbook backup.')
-  if (manifest.schemaVersion !== 1 && manifest.schemaVersion !== SCHEMA) throw new Error('This backup was made by a different data version.')
+  if (![1, 2, SCHEMA].includes(manifest.schemaVersion)) throw new Error('This backup was made by a different data version.')
   const data = manifest.data as Data
-  // Version 1 backups (app 1.1.x) have no schedules.
-  if (manifest.schemaVersion === 1 && data && manifest.counts) { data.schedules = []; manifest.counts.schedules = 0 }
+  // Older backups lack newer stores: 1 has no schedules, 1 and 2 have no test banks.
+  if (data && manifest.counts) {
+    const added = manifest.schemaVersion === 1 ? ['schedules', 'testBanks', 'testBankSources', 'promptProfiles'] as const : manifest.schemaVersion === 2 ? ['testBanks', 'testBankSources', 'promptProfiles'] as const : []
+    for (const t of added) { data[t] = []; manifest.counts[t] = 0 }
+  }
   const ids = {} as Record<string, Set<string>>
   for (const t of TABLES) {
     const rows = data?.[t]
@@ -61,6 +64,9 @@ export async function readBackup(input: ArrayBuffer | Uint8Array) {
   link('learningGaps', 'topicId', 'topics'); link('learningGaps', 'problemId', 'problems', true); link('learningGaps', 'conceptId', 'conceptNotes', true)
   link('reviewRecords', 'problemId', 'problems'); link('practiceAttempts', 'sessionId', 'practiceSessions'); link('practiceAttempts', 'problemId', 'problems')
   link('schedules', 'problemId', 'problems', true)
+  link('testBankSources', 'bankId', 'testBanks')
+  if (data.testBanks.some(b => typeof b.title !== 'string' || !Array.isArray(b.data?.questions)) || data.testBankSources.some(x => typeof x.text !== 'string') || data.promptProfiles.some(x => typeof x.text !== 'string'))
+    throw new Error('Backup has malformed test bank records.')
   if (data.schedules.some(s => typeof s.name !== 'string' || !Array.isArray(s.rows) || typeof s.inputs !== 'object')) throw new Error('Backup has malformed schedules.')
   const strings = ['title','question','myAnswer','myExplanation','correctAnswer','correctExplanation','nextReviewDate','createdAt','updatedAt','masteryStatus','attemptStatus']
   if (data.problems.some(p => strings.some(k => typeof p[k] !== 'string') || !Array.isArray(p.tagIds) || !Array.isArray(p.conceptIds)))

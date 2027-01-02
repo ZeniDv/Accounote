@@ -8,7 +8,7 @@ import type { AutoBackup, Setting } from './types'
 import { alt, btn, Pick } from './ui'
 import { useLive } from './useLive'
 
-const labels: [keyof Data, string][] = [['problems', 'Problems'], ['attachments', 'Images'], ['topics', 'Topics'], ['conceptNotes', 'Concept notes'], ['learningGaps', 'Learning gaps'], ['reviewRecords', 'Review records'], ['practiceAttempts', 'Practice attempts'], ['schedules', 'Schedules']]
+const labels: [keyof Data, string][] = [['problems', 'Problems'], ['attachments', 'Images'], ['topics', 'Topics'], ['conceptNotes', 'Concept notes'], ['learningGaps', 'Learning gaps'], ['reviewRecords', 'Review records'], ['practiceAttempts', 'Practice attempts'], ['schedules', 'Schedules'], ['testBanks', 'Test banks']]
 
 export function Backups() {
   const d = useLive(async () => ({ last: (await db.settings.get('lastBackup'))?.value, schedule: (await db.settings.get('autoSchedule'))?.value ?? 'manual',

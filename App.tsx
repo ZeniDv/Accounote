@@ -18,6 +18,7 @@ import { ToolsPage } from './tools'
 import { ToolPage } from './toolPage'
 import { ImportPage } from './importPage'
 import { MockPage } from './mockPage'
+import { TestBankPage } from './testBankPage'
 import { JournalPage } from './journalPage'
 import { HelpPage } from './help'
 import { Checklist, Tutorial } from './onboarding'
@@ -44,7 +45,7 @@ export default function App() {
   }, [today])
   const failed = useLive(() => db.subjects.count()).error
   const [route, arg] = page.split('/')
-  const tab = ['subject','topic','problem','edit','concepts','concept','gap','print','import'].includes(route) ? 'library' : route === 'mock' ? 'review' : route === 'amortize' || route === 'tool' || route === 'journal' ? 'tools' : route === 'practice' ? 'review' : route
+  const tab = ['subject','topic','problem','edit','concepts','concept','gap','print','import'].includes(route) ? 'library' : route === 'mock' ? 'review' : route === 'amortize' || route === 'tool' || route === 'journal' || route === 'testbank' ? 'tools' : route === 'practice' ? 'review' : route
   const due = useLive(() => db.problems.where('nextReviewDate').belowOrEqual(today).count(), [today]).data ?? 0
   const theme = useLive(async () => (await db.settings.get('theme'))?.value ?? 'dark').data
   useEffect(() => { if (theme) document.documentElement.classList.toggle('light', theme === 'light') }, [theme])
@@ -56,7 +57,7 @@ export default function App() {
       {id === 'review' && due > 0 && <span className="absolute top-0 right-4 md:right-2 rounded-full bg-rose-600 text-white text-xs px-1.5">{due}</span>}
     </a>
   )
-  const title = ({ log: 'Log New Problem', edit: 'Edit Problem', problem: 'Problem', subject: 'Subject', topic: 'Topic', settings: 'Settings', concepts: 'Concept Library', concept: 'Concept', gap: 'Learning gap', practice: 'Practice', amortize: 'Amortization Tool', tool: 'Accounting Tool', journal: 'Journal Entry Helper', import: 'Import from AI', mock: 'Mock Exam', print: 'Print', help: 'Help Center' } as Record<string, string>)[route] ?? nav.find(n => n[0] === route)?.[1] ?? 'Home'
+  const title = ({ log: 'Log New Problem', edit: 'Edit Problem', problem: 'Problem', subject: 'Subject', topic: 'Topic', settings: 'Settings', concepts: 'Concept Library', concept: 'Concept', gap: 'Learning gap', practice: 'Practice', amortize: 'Amortization Tool', tool: 'Accounting Tool', journal: 'Journal Entry Helper', import: 'Import from AI', mock: 'Mock Exam', testbank: 'Test Bank Maker', print: 'Print', help: 'Help Center' } as Record<string, string>)[route] ?? nav.find(n => n[0] === route)?.[1] ?? 'Home'
 
   return (
     <div className="min-h-dvh md:flex">
@@ -87,6 +88,7 @@ export default function App() {
         {route === 'tools' && <ToolsPage />}
         {route === 'import' && <ImportPage />}
         {route === 'mock' && <MockPage />}
+        {route === 'testbank' && <TestBankPage />}
         {route === 'journal' && <JournalPage />}
         {route === 'tool' && <ToolPage key={arg} id={arg} />}
         {route === 'print' && <PrintPage key={arg} scope={arg} />}
@@ -94,7 +96,7 @@ export default function App() {
         {route === 'progress' && <Progress today={today} />}
         {route === 'settings' && <SettingsPage theme={theme ?? 'dark'} />}
       </main>
-      {route !== 'log' && route !== 'edit' && route !== 'print' && route !== 'settings' && route !== 'amortize' && route !== 'tools' && route !== 'tool' && route !== 'import' && route !== 'mock' && route !== 'journal' && <a href="#log" className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-6 flex gap-2 rounded-full bg-indigo-600 px-5 py-3 font-semibold text-white shadow-lg"><Plus />Log Problem</a>}
+      {route !== 'log' && route !== 'edit' && route !== 'print' && route !== 'settings' && route !== 'amortize' && route !== 'tools' && route !== 'tool' && route !== 'import' && route !== 'mock' && route !== 'testbank' && route !== 'journal' && <a href="#log" className="fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-6 flex gap-2 rounded-full bg-indigo-600 px-5 py-3 font-semibold text-white shadow-lg"><Plus />Log Problem</a>}
       <nav className="md:hidden fixed inset-x-0 bottom-0 flex border-t border-line bg-card pb-[env(safe-area-inset-bottom)]">{nav.map(link)}</nav>
       <Toaster />
       <Tutorial />

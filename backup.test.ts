@@ -40,3 +40,16 @@ test('a version 1 backup still restores', async () => {
   assert.equal(out.problems.length, 1)
   assert.deepEqual(out.schedules, [])
 })
+test('test banks round trip, and a version 2 backup still restores', async () => {
+  const data = sample()
+  data.testBanks = [{ id: 'tb', title: 'T', data: { questions: [] } }]
+  data.testBankSources = [{ id: 'src', bankId: 'tb', text: ' {original} ' }]
+  const out = await readBackup(await packBackup(data))
+  assert.equal(out.testBankSources[0].text, ' {original} ')
+  const zip = await JSZip.loadAsync(await packBackup(sample()))
+  const manifest = JSON.parse(await zip.file('manifest.json')!.async('string'))
+  manifest.schemaVersion = 2
+  for (const t of ['testBanks', 'testBankSources', 'promptProfiles']) { delete manifest.data[t]; delete manifest.counts[t] }
+  zip.file('manifest.json', JSON.stringify(manifest))
+  assert.deepEqual((await readBackup(await zip.generateAsync({ type: 'uint8array' }))).testBanks, [])
+})

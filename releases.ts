@@ -1,5 +1,6 @@
 /** Add one entry at the top for each release, and bump "version" in package.json. */
 export const releases: { version: string; items: string[] }[] = [
+  { version: '1.9.0', items: ['Test Bank Maker, first step: check a question file for errors before using it.', 'Storage and backup support for test banks.'] },
   { version: '1.8.0', items: ['Take or upload photos and crop them when logging a problem.', 'Import mistakes from an AI reply, using three ready prompts.', 'Mock exams from your missed and unanswered problems, with their own history.'] },
   { version: '1.7.0', items: ['Financial ratios with comparative periods.', 'Bank reconciliation with book-side journal entries.', 'Journal entry helper: guided entries, a manual builder and practice exercises.'] },
   { version: '1.6.0', items: ['Irregular cash flow schedules with uneven dates, rate changes, interest-only rows and lump sums.', 'Solve for present value, payment, interest rate or payoff date.'] },

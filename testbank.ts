@@ -10,7 +10,7 @@ export interface Question { id: string; number: number; topic?: string; type: st
 export interface SharedCase { id: string; title?: string; text: string; tables?: Table[] }
 export interface BankData { accounoteTestBank: number; title: string; subject: string; publisher?: string; topics?: string[]; description?: string; profile?: string; duration?: number
   instructions?: string; totalQuestions?: number; cases?: SharedCase[]; questions: Question[] }
-export interface Issue { level: 'error' | 'warning'; where: string; message: string }
+export interface Issue { level: 'error' | 'warning'; where: string; message: string; index?: number }
 
 export interface Segment { text: string; bold?: boolean; underline?: boolean; italic?: boolean; sup?: boolean; sub?: boolean }
 /** **bold**, __underline__, *italic*, ^{superscript}, _{subscript}. Everything else, including HTML, stays as plain text. */
@@ -37,8 +37,9 @@ export function readJson(text: string): unknown {
 }
 export function validate(data: unknown, options: { requireExplanations?: boolean } = {}): Issue[] {
   const out: Issue[] = []
-  const error = (where: string, message: string) => out.push({ level: 'error', where, message })
-  const warn = (where: string, message: string) => out.push({ level: 'warning', where, message })
+  let index: number | undefined   // set while one question is being checked
+  const error = (where: string, message: string) => out.push({ level: 'error', where, message, ...(index !== undefined && { index }) })
+  const warn = (where: string, message: string) => out.push({ level: 'warning', where, message, ...(index !== undefined && { index }) })
   if (!isObject(data)) { error('File', 'The file must contain one JSON object.'); return out }
   if (data.accounoteTestBank !== FORMAT) error('File', `"accounoteTestBank" must be the number ${FORMAT}.`)
   for (const k of ['title', 'subject']) if (!filled(data[k])) error('File', `"${k}" is required text.`)
@@ -71,6 +72,7 @@ export function validate(data: unknown, options: { requireExplanations?: boolean
   if (!Array.isArray(data.questions) || !data.questions.length) { error('File', '"questions" must be a list with at least one question.'); return out }
   const ids = new Set<string>(), numbers = new Set<number>(), texts = new Map<string, string>()
   data.questions.forEach((q: unknown, i: number) => {
+    index = i
     if (!isObject(q)) { error(`Item ${i + 1}`, 'This question is not a JSON object.'); return }
     const where = typeof q.number === 'number' ? `Question ${q.number}` : `Item ${i + 1}`
     if (!filled(q.id)) error(where, '"id" is required.')
@@ -119,6 +121,9 @@ export function validate(data: unknown, options: { requireExplanations?: boolean
       if (texts.has(same)) warn(where, `Looks identical to ${texts.get(same)}.`); else texts.set(same, where)
     }
   })
+  index = undefined
+  const order = data.questions.map((q: unknown) => isObject(q) ? q.caseId : undefined)
+  for (const id of used) { const at = order.flatMap((c, i) => c === id ? [i] : []); if (at.length && at[at.length - 1] - at[0] !== at.length - 1) warn('File', `Questions of case “${id}” are not next to each other.`) }
   const sorted = [...numbers].sort((a, b) => a - b)
   if (sorted.some((n, i) => n !== i + 1)) warn('File', 'Question numbers are not continuous from 1.')
   for (const id of cases) if (!used.has(id)) warn('File', `Case “${id}” is not used by any question.`)

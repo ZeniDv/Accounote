@@ -15,7 +15,7 @@ const tools = [
   { id: 'ratios', category: 'Financial Statement Analysis', name: 'Financial Ratios', about: 'Liquidity, solvency, profitability, activity and market ratios.' },
   { id: 'bankrec', category: 'Financial Accounting', name: 'Bank Reconciliation', about: 'Adjusted bank and book balances with book-side entries.' },
   { id: 'journal', category: 'Financial Accounting', name: 'Journal Entry Helper', about: 'Guided entries, a manual builder and practice exercises.' },
-  { id: 'testbank', category: 'Review Materials', name: 'Test Bank Maker', about: 'Check AI-made question files. Saving and documents come in later versions.' },
+  { id: 'testbank', category: 'Review Materials', name: 'Test Bank Maker', about: 'Import, check, edit and save AI-made question sets.' },
   { id: 'bond', category: 'Financial Accounting', name: 'Bonds Payable', about: 'Price or yield, premium or discount, and amortization.' },
   { id: 'lease', category: 'Financial Accounting', name: 'Lease Liability', about: 'PFRS 16 present value, schedule and entries.' },
 ]
